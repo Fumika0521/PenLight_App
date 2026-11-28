@@ -454,13 +454,14 @@ export const InteractiveCanvas: React.FC<InteractiveCanvasProps> = ({
 
                     {sticker.type === 'text' && (
                       <div
-                        className="text-center font-extrabold px-2 py-1 leading-none select-none tracking-widest whitespace-nowrap"
+                        className="text-center px-2 py-1 leading-none select-none whitespace-nowrap"
                         style={{
                           color: sticker.textColor || '#ff6584',
-                          textShadow: `0 2px 6px rgba(255, 101, 132, 0.4)`,
+                          
                           fontFamily: sticker.fontFamily || '"Zen Maru Gothic", sans-serif',
+                          fontWeight: 900,
                           fontSize: `${7.37 * sticker.scale}cqw`,
-                          letterSpacing: '0.1em',
+                          letterSpacing: '-0.02em',
                         }}
                       >
                         {sticker.text}
@@ -554,13 +555,14 @@ export const InteractiveCanvas: React.FC<InteractiveCanvasProps> = ({
 
                     {sticker.type === 'text' && (
                       <div
-                        className="text-center font-extrabold px-2 py-1 leading-none select-none tracking-widest whitespace-nowrap"
+                        className="text-center px-2 py-1 leading-none select-none whitespace-nowrap"
                         style={{
                           color: sticker.textColor || '#ff6584',
-                          textShadow: `0 2px 6px rgba(255, 101, 132, 0.4)`,
+                          
                           fontFamily: sticker.fontFamily || '"Zen Maru Gothic", sans-serif',
+                          fontWeight: 900,
                           fontSize: `${7.37 * sticker.scale}cqw`,
-                          letterSpacing: '0.1em',
+                          letterSpacing: '-0.02em',
                         }}
                       >
                         {sticker.text}

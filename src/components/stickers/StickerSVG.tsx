@@ -316,14 +316,6 @@ export const STICKER_CATALOG: StickerDef[] = [
     defaultScale: 0.34,
   },
   {
-    key: 'stone-yellow',
-    name: 'ストーン（黄色）',
-    category: 'rhinestone',
-    is3d: true,
-    imagePath: '/assets/stickers/stone_yellow.png',
-    defaultScale: 0.34,
-  },
-  {
     key: 'stone-green',
     name: 'ストーン（緑）',
     category: 'rhinestone',
@@ -369,15 +361,6 @@ export const STICKER_CATALOG: StickerDef[] = [
     category: 'rhinestone',
     is3d: true,
     imagePath: '/assets/stickers/rhinestone_peach.png',
-    defaultScale: 0.34,
-  },
-  {
-    key: 'rhinestone-diamond-3d',
-    name: 'ストーン（クリアダイヤ）',
-    category: 'rhinestone',
-    popular: true,
-    is3d: true,
-    imagePath: '/assets/stickers/rhinestone_diamond.png',
     defaultScale: 0.34,
   },
   {

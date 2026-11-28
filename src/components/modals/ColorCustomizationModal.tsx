@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { PenlightConfig, StickerItem } from '../../types';
-import { PenlightBase, HEAD_SCALE, HEAD_ORIGIN } from '../penlight/PenlightBase';
+import { PenlightBase } from '../penlight/PenlightBase';
 import { StickerSVG } from '../stickers/StickerSVG';
 import { myPartFilterStyle } from './PhotoPartCreatorModal';
 import { X, Check, Sparkles, Sun } from 'lucide-react';
@@ -12,18 +12,6 @@ const STICKER_BASE_PCT = 18.95;
 const HANDLE_BASE_PCT  = 23.16;
 const TEXT_FONT_PCT    = 7.37;
 
-const COLLAR_MASK: Record<string, string> = {
-  classic: 'linear-gradient(to bottom, transparent 0%, transparent 43.8%, black 44.1%)',
-  heart2:  'linear-gradient(to bottom, transparent 0%, transparent 43.8%, black 44.1%)',
-  panel:   'linear-gradient(to bottom, transparent 0%, transparent 45%, black 48%)',
-  wand:    'linear-gradient(to bottom, transparent 0%, transparent 38%, black 42%)',
-};
-const BASE_IMAGES: Record<string, string> = {
-  classic: '/assets/hires/penlight_empty.png',
-  heart2:  '/assets/hires/penlight_heart2_realistic.png',
-  panel:   '/assets/hires/penlight_panel_realistic.png',
-  wand:    '/assets/hires/penlight_wand.svg',
-};
 
 function oshiNameFontPx(len: number): number {
   if (len <= 1) return 50; if (len <= 2) return 42; if (len <= 3) return 28;
@@ -61,6 +49,7 @@ const GLOW_COLORS = [
   { name: 'ピンク',  hex: '#ff4b72', displayHex: '#ffb3c1' },
   { name: '白',      hex: '#F4F8FF', displayHex: '#F4F8FF' },
 ];
+
 
 export const ColorCustomizationModal: React.FC<ColorCustomizationModalProps> = ({
   isOpen,
@@ -105,30 +94,21 @@ export const ColorCustomizationModal: React.FC<ColorCustomizationModalProps> = (
           {/* Live Mini Preview */}
           {(() => {
             const hasInsert = stickers.some(s => s.category === 'insert' || s.layer === 'insert');
-            const collarMask = COLLAR_MASK[tempConfig.baseType] || COLLAR_MASK.classic;
-            const baseSrc = BASE_IMAGES[tempConfig.baseType] || BASE_IMAGES.classic;
             return (
               <div
-                className="w-48 mx-auto rounded-2xl overflow-hidden border border-pink-100 relative"
-                style={{ aspectRatio: '36 / 53', containerType: 'inline-size' } as React.CSSProperties}
+                className="w-48 mx-auto relative"
+                style={{ aspectRatio: '36 / 53' } as React.CSSProperties}
               >
-                {/* 1. PenlightBase */}
+                {/* 1. PenlightBase — previewGlow=true → radial-gradient ambient halo (iOS-safe, no filter) */}
                 <div className="absolute inset-0 z-0 pointer-events-none">
-                  <PenlightBase config={tempConfig} showGloss />
+                  <PenlightBase config={tempConfig} showGloss previewGlow showEmptyGlass={!hasInsert} />
                 </div>
-                {/* 2. Dome glow */}
+                {/* Overlay layers — inside overflow-hidden so they clip to the rounded frame */}
                 <div
-                  className="absolute inset-0 z-[5] pointer-events-none transition-opacity duration-200"
-                  style={{
-                    opacity: tempConfig.isLightOn ? 1 : 0,
-                    clipPath: `circle(${DOME_R}% at 50% ${DOME_Y}%)`,
-                    WebkitClipPath: `circle(${DOME_R}% at 50% ${DOME_Y}%)`,
-                    background: tempConfig.glowColor === '#F4F8FF'
-                      ? `radial-gradient(circle at 50% ${DOME_Y}%, rgba(255,255,255,0.6) 0%, rgba(220,235,255,0.25) 60%, transparent 88%)`
-                      : `radial-gradient(circle at 50% ${DOME_Y}%, ${tempConfig.glowColor}40 0%, ${tempConfig.glowColor}18 60%, transparent 88%)`,
-                  }}
-                />
-                {/* 3. Insert layer */}
+                  className="absolute inset-0 rounded-2xl overflow-hidden"
+                  style={{ containerType: 'inline-size' } as React.CSSProperties}
+                >
+                {/* 2. Insert layer */}
                 <div
                   className="absolute inset-0 z-10 pointer-events-none"
                   style={{
@@ -168,19 +148,7 @@ export const ColorCustomizationModal: React.FC<ColorCustomizationModalProps> = (
                     </div>
                   ))}
                 </div>
-                {/* 4. Collar overlay */}
-                <div className="absolute inset-0 z-[20] pointer-events-none">
-                  <img src={baseSrc} alt="" className="w-full h-full object-contain"
-                    style={{ WebkitMaskImage: collarMask, maskImage: collarMask }} />
-                </div>
-                {/* 5. Dome gloss */}
-                {tempConfig.baseType === 'classic' && (
-                  <div className="absolute inset-0 z-[25] pointer-events-none">
-                    <img src="/assets/hires/dome_gloss.png" alt="" className="w-full h-full object-contain"
-                      style={{ transform: `scale(${HEAD_SCALE})`, transformOrigin: HEAD_ORIGIN }} />
-                  </div>
-                )}
-                {/* 6. Stickers */}
+                {/* 3. Stickers */}
                 <div className="absolute inset-0 z-30 pointer-events-none">
                   {stickers.filter(s => s.category !== 'insert' && s.layer !== 'insert').map(s => {
                     const isHandle = s.category === 'handle' || s.layer === 'handle';
@@ -218,6 +186,7 @@ export const ColorCustomizationModal: React.FC<ColorCustomizationModalProps> = (
                     );
                   })}
                 </div>
+                </div>{/* end overlay overflow-hidden div */}
               </div>
             );
           })()}

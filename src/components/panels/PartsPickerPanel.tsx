@@ -410,7 +410,7 @@ export const PartsPickerPanel: React.FC<PartsPickerPanelProps> = ({
                 onChange={(e) => setCustomText(e.target.value)}
                 placeholder=""
                 className="flex-1 px-3 py-1.5 rounded-xl border border-pink-200 text-xs focus:outline-pink-400 bg-white"
-                style={{ fontFamily: '"Zen Maru Gothic", sans-serif' }}
+                style={{ fontFamily: '"Zen Maru Gothic", sans-serif', fontWeight: 900 }}
                 maxLength={15}
               />
               <button

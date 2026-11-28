@@ -206,7 +206,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
         {/* CTA Buttons */}
         <div className="px-6 space-y-2.5 pb-4">
           <button
-            onClick={() => { onNewDeco(); setCurrentScreen('select-base'); }}
+            onClick={() => { onNewDeco(); setSelectedInsert(null); setCurrentScreen('select-base'); }}
             className="w-full py-4 bg-gradient-to-r from-pink-400 via-rose-400 to-pink-500 hover:from-pink-500 hover:to-rose-600 text-white font-extrabold text-base rounded-full shadow-cute hover:shadow-cute-lg transition-all active:scale-98 shimmer-btn"
           >
             新しくデコる

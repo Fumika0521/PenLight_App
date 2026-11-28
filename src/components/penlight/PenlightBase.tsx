@@ -8,16 +8,14 @@ interface PenlightBaseProps {
   showGloss?: boolean;
   showEmptyGlass?: boolean;
   /**
-   * Container width / height ratio.
-   * When provided for classic / heart2, the head–handle boundary mask
-   * percentage is computed from the actual pixel row in the image (408 / 1024)
-   * rather than using the hardcoded work-screen default.
-   * Example: home screen hero area ≈ 400 × 508 → containerAspect={400/508}
+   * Preview glow mode — only used in ColorCustomizationModal.
+   * true  → radial-gradient ambient halo (iOS-safe, no filter)
+   * false → original large drop-shadow (work screen / home screen)
    */
+  previewGlow?: boolean;
   containerAspect?: number;
 }
 
-// ドームヘッド部分の拡大率と変換基準点
 export const HEAD_SCALE = 1.15;
 export const HEAD_ORIGIN = '50% 43.9%';
 
@@ -28,11 +26,80 @@ const BASE_IMAGES: Record<string, string> = {
   wand: '/assets/hires/penlight_wand.svg',
 };
 
-/** 408px out of 1024px image height = head/handle boundary for classic & heart2 */
 function classicCutoffPct(aspect: number): number {
   const topOffset = aspect < 1 ? (1 - aspect) / 2 : 0;
   return (topOffset + (408 / 1024) * Math.min(aspect, 1)) * 100;
 }
+
+/** Row 260 of 1024px image = dome center */
+function domeCenterPct(aspect: number): number {
+  const topOffset = aspect < 1 ? (1 - aspect) / 2 : 0;
+  return (topOffset + (260 / 1024) * Math.min(aspect, 1)) * 100;
+}
+
+// ---------------------------------------------------------------------------
+// Cross-fade helpers
+// ---------------------------------------------------------------------------
+
+interface FadeOutGlowProps {
+  glowFilter: string;
+  headTransform: string;
+  headOrigin: string;
+  headMask: string;
+  imageSrc: string;
+}
+
+/**
+ * Original mode only: fades the previous drop-shadow glow out over 250 ms (opacity only).
+ * filter value is FIXED — prevents the iOS WebKit rectangular flash.
+ */
+const FadeOutGlow: React.FC<FadeOutGlowProps> = React.memo(
+  ({ glowFilter, headTransform, headOrigin, headMask, imageSrc }) => {
+    const [opacity, setOpacity] = useState(1);
+    useEffect(() => {
+      const id = requestAnimationFrame(() => setOpacity(0));
+      return () => cancelAnimationFrame(id);
+    }, []);
+    return (
+      <div
+        className="absolute inset-0 z-[11] pointer-events-none"
+        style={{
+          transform: headTransform,
+          transformOrigin: headOrigin,
+          filter: glowFilter,
+          opacity,
+          transition: 'opacity 0.25s ease',
+          willChange: 'opacity',
+        }}
+      >
+        <div className="w-full h-full" style={{ WebkitMaskImage: headMask, maskImage: headMask }}>
+          <img src={imageSrc} alt="" className="w-full h-full object-contain pointer-events-none" />
+        </div>
+      </div>
+    );
+  }
+);
+FadeOutGlow.displayName = 'FadeOutGlow';
+
+/** Preview mode only: fades the previous ambient radial-gradient out. */
+const FadeOutAmbient: React.FC<{ background: string }> = React.memo(({ background }) => {
+  const [opacity, setOpacity] = useState(1);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setOpacity(0));
+    return () => cancelAnimationFrame(id);
+  }, []);
+  return (
+    <div
+      className="absolute inset-0 z-[1] pointer-events-none"
+      style={{ background, opacity, transition: 'opacity 0.25s ease', willChange: 'opacity' }}
+    />
+  );
+});
+FadeOutAmbient.displayName = 'FadeOutAmbient';
+
+// ---------------------------------------------------------------------------
+// PenlightBase
+// ---------------------------------------------------------------------------
 
 export const PenlightBase: React.FC<PenlightBaseProps> = ({
   config,
@@ -40,11 +107,11 @@ export const PenlightBase: React.FC<PenlightBaseProps> = ({
   showInsidePhoto = true,
   showGloss = false,
   showEmptyGlass = false,
+  previewGlow = false,
   containerAspect,
 }) => {
-  // Measure actual container W/H — needed for both mask alignment and glow positioning
   const containerRef = useRef<HTMLDivElement>(null);
-  const [containerSize, setContainerSize] = useState<{w: number; h: number} | null>(null);
+  const [containerSize, setContainerSize] = useState<{ w: number; h: number } | null>(null);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -62,40 +129,26 @@ export const PenlightBase: React.FC<PenlightBaseProps> = ({
     return () => ro.disconnect();
   }, []);
 
-  // Prefer measured value, fall back to prop, then fall back to defaults below
   const measuredAspect = containerSize ? containerSize.w / containerSize.h : null;
   const effectiveAspect = measuredAspect ?? containerAspect;
 
-  const {
-    baseType,
-    glowColor,
-    glowIntensity,
-    isLightOn,
-    glowMode,
-    insidePhotoUrl,
-  } = config;
+  const { baseType, glowColor, glowIntensity, isLightOn, glowMode, insidePhotoUrl } = config;
 
   const imageSrc = BASE_IMAGES[baseType] || BASE_IMAGES.classic;
 
-  // Head mask cutoff percentage (stops exactly at the collar / neck)
+  // --- Head/handle boundary ---
   let headCutoff = '43.8%';
-  let headFade = '44.1%';
-  // Numeric Y% for transform-origin; default matches exported HEAD_ORIGIN ('50% 43.9%')
+  let headFade   = '44.1%';
   let headOriginY = 43.9;
 
   if (baseType === 'heart2') {
-    headCutoff = '43.8%';
-    headFade = '44.1%';
+    headCutoff = '43.8%'; headFade = '44.1%';
   } else if (baseType === 'panel') {
-    headCutoff = '45%';
-    headFade = '48%';
+    headCutoff = '45%';   headFade = '48%';
   } else if (baseType === 'wand') {
-    headCutoff = '38%';
-    headFade = '42%';
+    headCutoff = '38%';   headFade = '42%';
   }
 
-  // Dynamically compute the boundary % from the measured (or provided) container aspect.
-  // Falls back to the type-specific defaults above when no size is known yet.
   if (effectiveAspect !== undefined && (baseType === 'classic' || baseType === 'heart2')) {
     const pct = classicCutoffPct(effectiveAspect);
     headCutoff  = `${pct.toFixed(1)}%`;
@@ -103,38 +156,99 @@ export const PenlightBase: React.FC<PenlightBaseProps> = ({
     headOriginY = pct + 0.15;
   }
 
-  // Local transform-origin derived above (the exported HEAD_ORIGIN constant is
-  // kept for use in InteractiveCanvas which has its own fixed 380×620 canvas).
-  const headOrigin = `50% ${headOriginY.toFixed(2)}%`;
-  const headMask = `linear-gradient(to bottom, black 0%, black ${headCutoff}, transparent ${headFade})`;
+  const headOrigin    = `50% ${headOriginY.toFixed(2)}%`;
+  const headMask      = `linear-gradient(to bottom, black 0%, black ${headCutoff}, transparent ${headFade})`;
   const headTransform = `scale(${HEAD_SCALE})`;
 
-  // Collar band top (row 368px = where the wavy collar/ring starts in penlight_empty.png 1024×1024)
-  // Same formula as classicCutoffPct but for row 368 instead of 408.
-  let collarTopY = 41.3; // default for work canvas aspect ~0.613
+  // Collar band mask (for white-plate / collar copy layers)
+  let collarTopY = 41.3;
   if (effectiveAspect !== undefined && (baseType === 'classic' || baseType === 'heart2')) {
     const topOffset = effectiveAspect < 1 ? (1 - effectiveAspect) / 2 : 0;
     collarTopY = (topOffset + (368 / 1024) * Math.min(effectiveAspect, 1)) * 100;
   }
+  const collarBandMask = `linear-gradient(to bottom, transparent 0%, transparent ${(collarTopY - 0.3).toFixed(1)}%, black ${collarTopY.toFixed(1)}%, black ${headCutoff}, transparent ${headFade})`;
 
-  // Bottom ring Y% — row 877 of the 1024×1024 image (last ring of handle)
-  // Used to position the CSS drop-shadow ellipse below the handle.
-  let bottomRingY = 71.9; // default for work canvas aspect ~0.613
+  // Handle shadow Y
+  let bottomRingY = 71.9;
   if (effectiveAspect !== undefined && baseType === 'classic') {
     const topOffset = effectiveAspect < 1 ? (1 - effectiveAspect) / 2 : 0;
     bottomRingY = (topOffset + (877 / 1024) * Math.min(effectiveAspect, 1)) * 100;
   }
 
-  // Mask that shows only the wavy collar/ring band (between row 368 and the head/handle boundary).
-  // Used to place opaque layers on top of the glow so it cannot bleed through semi-transparent pixels.
-  const collarBandMask = `linear-gradient(to bottom, transparent 0%, transparent ${(collarTopY - 0.3).toFixed(1)}%, black ${collarTopY.toFixed(1)}%, black ${headCutoff}, transparent ${headFade})`;
+  // --- Dome center for preview ambient glow ---
+  // Dome center row = 260 / 1024. After scale(1.15) about headOriginY, the visual
+  // dome center shifts slightly upward.
+  let domeCenterY = 33.0;
+  if (effectiveAspect !== undefined && (baseType === 'classic' || baseType === 'heart2')) {
+    domeCenterY = domeCenterPct(effectiveAspect);
+  }
+  // Visual dome center after HEAD_SCALE transform
+  const previewDomeCenterY = headOriginY + (domeCenterY - headOriginY) * HEAD_SCALE;
+
+  // --- Glow builders ---
+
+  /** Original large glow (work screen / home screen) */
+  const makeGlowFilter = (color: string) =>
+    `drop-shadow(0 0 ${6 * glowIntensity}px ${color}) ` +
+    `drop-shadow(0 0 ${18 * glowIntensity}px ${color}) ` +
+    `drop-shadow(0 0 ${34 * glowIntensity}px ${color}cc) ` +
+    `drop-shadow(0 0 ${54 * glowIntensity}px ${color}66) ` +
+    `drop-shadow(0 0 ${76 * glowIntensity}px ${color}25)`;
+
+  /**
+   * Preview ambient halo (color picker only) — no filter, iOS-safe.
+   * Smooth bell curve — no hard transparent→opaque edge (avoids ring artifact).
+   * Starts low at center (0.12), peaks just outside dome (0.32 at 50%), fades outward.
+   * Dome radius ≈ 19cqw. Gradient radius = 42cqw ≈ 2.2× dome radius.
+   * hex: 1E=0.12, 2D=0.18, 52=0.32, 40=0.25, 26=0.15
+   */
+  // Home screen reference drop-shadow: 6/18/34/54/76px × glowIntensity.
+  // Preview ≈ 65% of home screen height → scale 0.65 → max blur ≈ 49px ≈ 26cqw from dome edge.
+  // Dome radius ≈ 19cqw → total gradient radius from dome center = 19+26 = 45cqw.
+  // Peak just outside dome edge (48%), smooth fade to 2.4× dome radius (100%).
+  const makeAmbientBg = (color: string) =>
+    `radial-gradient(circle 45cqw at 50% ${previewDomeCenterY.toFixed(1)}%, ` +
+    `${color}26 0%, ${color}33 42%, ${color}66 48%, ${color}52 58%, ${color}33 72%, ${color}1A 86%, transparent 100%)`;
+
+  // --- Cross-fade state ---
+  const prevGlowColorRef = useRef(glowColor);
+  const [fadingGlow, setFadingGlow] = useState<{
+    glowFilter: string;  // original mode
+    ambientBg: string;   // preview mode
+    key: number;
+  } | null>(null);
+  const fadeKeyRef = useRef(0);
+
+  useEffect(() => {
+    if (!isLightOn) {
+      setFadingGlow(null);
+      prevGlowColorRef.current = glowColor;
+      return;
+    }
+    if (glowColor !== prevGlowColorRef.current) {
+      const prevColor = prevGlowColorRef.current;
+      prevGlowColorRef.current = glowColor;
+      const key = ++fadeKeyRef.current;
+      setFadingGlow({
+        glowFilter: previewGlow ? '' : makeGlowFilter(prevColor),
+        ambientBg:  previewGlow ? makeAmbientBg(prevColor) : '',
+        key,
+      });
+      const t = setTimeout(() => setFadingGlow(f => f?.key === key ? null : f), 300);
+      return () => clearTimeout(t);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [glowColor, isLightOn]);
+
+  const pulseClass = glowMode === 'pulse' ? ' animate-pulse' : '';
 
   return (
     <div
       ref={containerRef}
-      className={`relative w-full h-full select-none pointer-events-none transition-all duration-300 ${className}`}
+      className={`relative w-full h-full select-none pointer-events-none ${className}`}
+      style={{ containerType: 'inline-size' } as React.CSSProperties}
     >
-      {/* 0. Handle drop-shadow — small CSS ellipse behind penlight body */}
+      {/* 0. Handle drop-shadow ellipse */}
       {baseType === 'classic' && (
         <div
           className="absolute z-[2] pointer-events-none"
@@ -152,52 +266,66 @@ export const PenlightBase: React.FC<PenlightBaseProps> = ({
         />
       )}
 
-      {/* 1. Main 3D Penlight — unscaled, handle only (inverse mask hides head to prevent seam) */}
+      {/* ------------------------------------------------------------------ */}
+      {/* PREVIEW GLOW (ColorCustomizationModal only)                         */}
+      {/* Radial-gradient ambient halo — no filter → iOS-safe                 */}
+      {/* Placed at z-[1] (before all masked layers). No mask applied.        */}
+      {/* ------------------------------------------------------------------ */}
+      {previewGlow && isLightOn && (
+        <div
+          className={`absolute inset-0 z-[1] pointer-events-none${pulseClass}`}
+          style={{ background: makeAmbientBg(glowColor) }}
+        />
+      )}
+      {previewGlow && isLightOn && fadingGlow?.ambientBg && (
+        <FadeOutAmbient key={`ambient-${fadingGlow.key}`} background={fadingGlow.ambientBg} />
+      )}
+
+      {/* ------------------------------------------------------------------ */}
+      {/* 1. Main 3D Penlight — handle only (head masked out)                 */}
+      {/* ------------------------------------------------------------------ */}
       <img
         src={imageSrc}
         alt={`Penlight ${baseType}`}
         className="absolute inset-0 z-[5] w-full h-full object-contain pointer-events-none drop-shadow-[0_12px_22px_rgba(0,0,0,0.1)]"
         style={{
           WebkitMaskImage: `linear-gradient(to bottom, transparent 0%, transparent ${headCutoff}, black ${headFade})`,
-          maskImage: `linear-gradient(to bottom, transparent 0%, transparent ${headCutoff}, black ${headFade})`,
+          maskImage:        `linear-gradient(to bottom, transparent 0%, transparent ${headCutoff}, black ${headFade})`,
         }}
       />
 
-      {/* 2. Head Glow — scaled from neck origin */}
-      {isLightOn && (
+      {/* ------------------------------------------------------------------ */}
+      {/* 2. Head glow (original mode only — large drop-shadow)               */}
+      {/* ------------------------------------------------------------------ */}
+      {isLightOn && !previewGlow && (
         <div
-          className={`absolute inset-0 z-[10] pointer-events-none transition-all duration-300 ${
-            glowMode === 'pulse' ? 'animate-pulse' : ''
-          }`}
+          className={`absolute inset-0 z-[10] pointer-events-none${pulseClass}`}
           style={{
             transform: headTransform,
             transformOrigin: headOrigin,
-            filter: `drop-shadow(0 0 ${6 * glowIntensity}px ${glowColor}) drop-shadow(0 0 ${
-              18 * glowIntensity
-            }px ${glowColor}) drop-shadow(0 0 ${34 * glowIntensity}px ${glowColor}cc) drop-shadow(0 0 ${
-              54 * glowIntensity
-            }px ${glowColor}66) drop-shadow(0 0 ${
-              76 * glowIntensity
-            }px ${glowColor}25)`,
+            filter: makeGlowFilter(glowColor),
+            willChange: 'opacity',
           }}
         >
-          <div
-            className="w-full h-full pointer-events-none"
-            style={{
-              WebkitMaskImage: headMask,
-              maskImage: headMask,
-            }}
-          >
-            <img
-              src={imageSrc}
-              alt=""
-              className="w-full h-full object-contain pointer-events-none"
-            />
+          <div className="w-full h-full" style={{ WebkitMaskImage: headMask, maskImage: headMask }}>
+            <img src={imageSrc} alt="" className="w-full h-full object-contain pointer-events-none" />
           </div>
         </div>
       )}
 
-      {/* 2.1 Collar white plate — solid white behind collar pixels, blocks glow bleed */}
+      {/* 2a. Cross-fade (original mode only): previous drop-shadow fades out */}
+      {!previewGlow && isLightOn && fadingGlow?.glowFilter && (
+        <FadeOutGlow
+          key={fadingGlow.key}
+          glowFilter={fadingGlow.glowFilter}
+          headTransform={headTransform}
+          headOrigin={headOrigin}
+          headMask={headMask}
+          imageSrc={imageSrc}
+        />
+      )}
+
+      {/* 2.1 Collar white plate — blocks glow bleed through collar pixels */}
       {(baseType === 'classic' || baseType === 'heart2') && (
         <div
           className="absolute inset-0 z-[12] pointer-events-none"
@@ -208,16 +336,12 @@ export const PenlightBase: React.FC<PenlightBaseProps> = ({
             maskImage: collarBandMask,
           }}
         >
-          <img
-            src={imageSrc}
-            alt=""
-            className="w-full h-full object-contain pointer-events-none"
-            style={{ filter: 'brightness(0) invert(1)' }}
-          />
+          <img src={imageSrc} alt="" className="w-full h-full object-contain pointer-events-none"
+            style={{ filter: 'brightness(0) invert(1)' }} />
         </div>
       )}
 
-      {/* 2.2 Collar image copy — renders actual collar pixels above white plate */}
+      {/* 2.2 Collar image copy — actual collar pixels above white plate */}
       {(baseType === 'classic' || baseType === 'heart2') && (
         <div
           className="absolute inset-0 z-[14] pointer-events-none"
@@ -228,15 +352,11 @@ export const PenlightBase: React.FC<PenlightBaseProps> = ({
             maskImage: collarBandMask,
           }}
         >
-          <img
-            src={imageSrc}
-            alt=""
-            className="w-full h-full object-contain pointer-events-none"
-          />
+          <img src={imageSrc} alt="" className="w-full h-full object-contain pointer-events-none" />
         </div>
       )}
 
-      {/* 3. Scaled head image — covers unscaled head from layer 1, masked to head-only */}
+      {/* 3. Scaled head image */}
       <div
         className="absolute inset-0 z-[20] pointer-events-none"
         style={{
@@ -246,17 +366,13 @@ export const PenlightBase: React.FC<PenlightBaseProps> = ({
           maskImage: headMask,
         }}
       >
-        <img
-          src={imageSrc}
-          alt=""
-          className="w-full h-full object-contain pointer-events-none"
-        />
+        <img src={imageSrc} alt="" className="w-full h-full object-contain pointer-events-none" />
       </div>
 
-      {/* 4. Optional User Photo — scaled with head */}
+      {/* 4. Inside photo */}
       {showInsidePhoto && insidePhotoUrl && (
         <div
-          className="absolute z-[25] pointer-events-none transition-all duration-300 overflow-hidden flex items-center justify-center shadow-sm"
+          className="absolute z-[25] pointer-events-none overflow-hidden flex items-center justify-center shadow-sm"
           style={{
             top: baseType === 'wand' ? '20%' : '24%',
             left: '50%',
@@ -265,32 +381,22 @@ export const PenlightBase: React.FC<PenlightBaseProps> = ({
             width: '28%',
             height: '28%',
             borderRadius: '50%',
-            border: '2px solid rgba(255, 255, 255, 0.9)',
+            border: '2px solid rgba(255,255,255,0.9)',
             boxShadow: `0 0 6px ${glowColor}88`,
           }}
         >
-          <img
-            src={insidePhotoUrl}
-            alt="inside oshi avatar"
-            className="w-full h-full object-cover"
-          />
+          <img src={insidePhotoUrl} alt="inside oshi avatar" className="w-full h-full object-cover" />
         </div>
       )}
 
-      {/* 4.5. Empty Glass Insert — shown on home screen when no insert is selected */}
-      {/* Uses a 1:1 coordinate layer matching the penlight image so position is
-          container-aspect-ratio independent. Size and clip-path are matched to the
-          work-screen insert ratio (insert clip radius ≈ dome inner radius). */}
+      {/* 4.5. Empty Glass Insert */}
       {baseType === 'classic' && showEmptyGlass && (
         <div className="absolute inset-0 z-[23] pointer-events-none flex items-center justify-center">
           <div className="relative" style={{ width: '100%', aspectRatio: '1 / 1', maxHeight: '100%' }}>
             <div
               className="absolute"
               style={{
-                top: '23.3%',
-                left: '50%',
-                width: '34.2%',
-                aspectRatio: '304 / 260',
+                top: '23.3%', left: '50%', width: '34.2%', aspectRatio: '304 / 260',
                 transform: `translate(-50%, -50%) ${headTransform}`,
                 transformOrigin: headOrigin,
               }}
@@ -310,10 +416,7 @@ export const PenlightBase: React.FC<PenlightBaseProps> = ({
         </div>
       )}
 
-      {/* 4.6. Collar overlay — lower penlight (handle + wavy collar) rendered above
-          the insert so insert content cannot bleed below the head/handle boundary.
-          Uses the same headCutoff/headFade as the main layers (may be dynamic when
-          containerAspect is provided). No scale transform — handle is unscaled. */}
+      {/* 4.6. Collar overlay (empty glass mode) */}
       {baseType === 'classic' && showEmptyGlass && (
         <div
           className="absolute inset-0 z-[24] pointer-events-none"
@@ -322,24 +425,17 @@ export const PenlightBase: React.FC<PenlightBaseProps> = ({
             maskImage: `linear-gradient(to bottom, transparent 0%, transparent ${headCutoff}, black ${headFade})`,
           }}
         >
-          <img
-            src={imageSrc}
-            alt=""
-            className="w-full h-full object-contain pointer-events-none"
-          />
+          <img src={imageSrc} alt="" className="w-full h-full object-contain pointer-events-none" />
         </div>
       )}
 
-      {/* 5. Optional Dome Gloss — scaled with head */}
+      {/* 5. Dome Gloss */}
       {showGloss && baseType === 'classic' && (
         <img
           src="/assets/hires/dome_gloss.png"
           alt="Glass Dome Gloss"
           className="absolute inset-0 z-[30] w-full h-full object-contain pointer-events-none select-none"
-          style={{
-            transform: headTransform,
-            transformOrigin: headOrigin,
-          }}
+          style={{ transform: headTransform, transformOrigin: headOrigin }}
         />
       )}
     </div>
