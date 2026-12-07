@@ -161,15 +161,7 @@ export const App: React.FC = () => {
     } catch (e) {
       // ignore
     }
-    return [
-      {
-        id: 'sample-project-1',
-        name: '王道キュートピンク',
-        date: '2026/10/25',
-        config: INITIAL_CONFIG,
-        stickers: INITIAL_STICKERS,
-      },
-    ];
+    return [];
   });
 
   const [myParts, setMyParts] = useState<MyPart[]>([]);

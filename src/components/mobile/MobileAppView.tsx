@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   PenlightConfig,
   StickerItem,
@@ -131,6 +131,38 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
   const [showBackConfirm, setShowBackConfirm] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
+  // Home screen penlight hero — measure actual size to compute dome clip path + collar mask
+  const homePenlightRef = useRef<HTMLDivElement>(null);
+  const [homeCollarMask, setHomeCollarMask] = useState('linear-gradient(to bottom, transparent 0%, transparent 42.0%, black 42.3%)');
+  const [homeDomeClip, setHomeDomeClip] = useState<string | undefined>(undefined);
+  useEffect(() => {
+    const el = homePenlightRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      if (height <= 0) return;
+      const f = Math.min(width / height, 1); // image fill fraction (square img fills width)
+      // Dome in container coordinates
+      const cx = 50, rx = 13.3;
+      const cy = 50 - 16.6 * f;
+      const ry = 13.3 * f;
+      const bot = cy + ry;
+      const hx = 33, hxr = 67; // handle x bounds
+      // Full dome arc (12 steps, counterclockwise starting from bottom)
+      const arcPts = Array.from({ length: 13 }, (_, i) => {
+        const theta = Math.PI / 2 + (i / 12) * 2 * Math.PI;
+        return `${(cx + rx * Math.cos(theta)).toFixed(1)}% ${(cy + ry * Math.sin(theta)).toFixed(1)}%`;
+      });
+      setHomeDomeClip(`polygon(${hx}% 100%, ${hx}% ${bot.toFixed(1)}%, ${arcPts.join(', ')}, ${hxr}% ${bot.toFixed(1)}%, ${hxr}% 100%)`);
+      // Collar mask
+      const topOffset = (1 - f) / 2 * 100;
+      const collarPct = topOffset + (408 / 1024) * f * 100;
+      setHomeCollarMask(`linear-gradient(to bottom, transparent 0%, transparent ${collarPct.toFixed(1)}%, black ${(collarPct + 0.3).toFixed(1)}%)`);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
   // Bottom tab bar / dock icon area padding (px)
   const DOCK_ICON_PAD = 10;        // ホーム・中身選択画面
   const EDITOR_DOCK_PAD = 22;      // 作業画面（高め）
@@ -196,8 +228,66 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
             <span className="absolute text-yellow-400 text-sm animate-sparkle pointer-events-none select-none" style={{ top: '79%', right: '11%', animationDelay: '0.8s' }}>✨</span>
             <span className="absolute text-pink-300  text-xl  animate-float   pointer-events-none select-none" style={{ top: '91%', right: '22%', animationDelay: '0.5s' }}>✦</span>
 
-            <div className="relative w-full h-full pointer-events-none">
-              <PenlightBase config={config} showEmptyGlass containerAspect={400 / 508} />
+            <div ref={homePenlightRef} className="relative w-full h-full pointer-events-none" style={homeDomeClip ? { clipPath: homeDomeClip } : undefined}>
+              {/* 1. PenlightBase — z-0 wrapper isolates internal stacking context */}
+              <div className="absolute inset-0 z-0 pointer-events-none">
+                <PenlightBase config={{ ...config, glowColor: '#ff6584' }} containerAspect={400 / 508} />
+              </div>
+              {/* 2. Dome radial glow */}
+              <div
+                className="absolute inset-0 z-[5] pointer-events-none"
+                style={{
+                  clipPath: 'circle(13.3% at 50% 33.4%)',
+                  WebkitClipPath: 'circle(13.3% at 50% 33.4%)',
+                  background: 'radial-gradient(circle at 50% 33.4%, #ff658440 0%, #ff658418 60%, transparent 88%)',
+                }}
+              />
+              {/* 3. クリアガラス insert clipped to dome */}
+              <div
+                className="absolute inset-0 z-10 pointer-events-none"
+                style={{
+                  clipPath: 'circle(13.3% at 50% 33.4%)',
+                  WebkitClipPath: 'circle(13.3% at 50% 33.4%)',
+                }}
+              >
+                <div
+                  className="absolute"
+                  style={{
+                    left: '50%',
+                    top: '33.7%',
+                    width: '37.2%',
+                    aspectRatio: '304 / 260',
+                    transform: 'translate(-50%, -50%)',
+                  }}
+                >
+                  <img
+                    src="/assets/stickers/insert_empty_glass.png"
+                    alt=""
+                    className="w-full h-full object-contain"
+                    style={{ clipPath: 'ellipse(44% 54% at 50% 49%)' }}
+                  />
+                </div>
+              </div>
+              {/* 4a. Collar overlay inside dome — covers scaled crown within dome circle */}
+              <div
+                className="absolute inset-0 z-[20] pointer-events-none"
+                style={{
+                  clipPath: 'circle(13.3% at 50% 33.4%)',
+                  WebkitClipPath: 'circle(13.3% at 50% 33.4%)',
+                }}
+              >
+                <img src="/assets/hires/penlight_empty.png" alt="" className="w-full h-full object-contain pointer-events-none select-none" />
+              </div>
+              {/* 4b. Collar overlay below dome — shows handle area only */}
+              <div
+                className="absolute inset-0 z-[20] pointer-events-none"
+                style={{
+                  clipPath: 'inset(46.7% 0 0 0)',
+                  WebkitClipPath: 'inset(46.7% 0 0 0)',
+                }}
+              >
+                <img src="/assets/hires/penlight_empty.png" alt="" className="w-full h-full object-contain pointer-events-none select-none" />
+              </div>
             </div>
           </div>
           </div>
@@ -224,8 +314,8 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
         <div
           className="bg-white/90 backdrop-blur-md border-t border-pink-100 flex items-center justify-around px-4 z-[55] relative shrink-0"
           style={nativeMode ? {
-            paddingTop: 'max(env(safe-area-inset-bottom), 16px)',
-            paddingBottom: 'max(env(safe-area-inset-bottom), 16px)',
+            paddingTop: '6px',
+            paddingBottom: 'max(env(safe-area-inset-bottom), 6px)',
           } : {
             paddingTop: `${DOCK_ICON_PAD}px`,
             paddingBottom: `${DOCK_ICON_PAD}px`,
