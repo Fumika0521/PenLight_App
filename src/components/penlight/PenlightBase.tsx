@@ -267,6 +267,22 @@ export const PenlightBase: React.FC<PenlightBaseProps> = ({
       )}
 
       {/* ------------------------------------------------------------------ */}
+      {/* HOME SCREEN AMBIENT GLOW (showEmptyGlass only)                      */}
+      {/* Replicates editor's "white canvas + drop-shadow" look:              */}
+      {/* white at dome center → bright glowColor at dome edge → transparent  */}
+      {/* ------------------------------------------------------------------ */}
+      {showEmptyGlass && baseType === 'classic' && isLightOn && !previewGlow && (
+        <div
+          className="absolute inset-0 z-[0] pointer-events-none"
+          style={{
+            background: glowColor === '#F4F8FF'
+              ? `radial-gradient(circle 80cqw at 50% ${previewDomeCenterY.toFixed(1)}%, rgba(220,235,255,0.2) 0%, rgba(200,220,255,0.08) 55%, transparent 90%)`
+              : `radial-gradient(circle 80cqw at 50% ${previewDomeCenterY.toFixed(1)}%, ${glowColor}14 0%, ${glowColor}18 20%, ${glowColor}10 45%, ${glowColor}08 65%, ${glowColor}02 82%, transparent 100%)`,
+          }}
+        />
+      )}
+
+      {/* ------------------------------------------------------------------ */}
       {/* PREVIEW GLOW (ColorCustomizationModal only)                         */}
       {/* Radial-gradient ambient halo — no filter → iOS-safe                 */}
       {/* Placed at z-[1] (before all masked layers). No mask applied.        */}
@@ -389,6 +405,26 @@ export const PenlightBase: React.FC<PenlightBaseProps> = ({
         </div>
       )}
 
+      {/* 4.4. Dome glow (empty glass mode — matches editor clear-glass look) */}
+      {baseType === 'classic' && showEmptyGlass && (
+        <div className="absolute inset-0 z-[21] pointer-events-none flex items-center justify-center">
+          <div className="relative" style={{ width: '100%', aspectRatio: '1 / 1', maxHeight: '100%' }}>
+            <div
+              className="absolute"
+              style={{
+                top: '23.3%', left: '50%',
+                width: '44%', aspectRatio: '1 / 1',
+                transform: `translate(-50%, -50%) ${headTransform}`,
+                transformOrigin: headOrigin,
+                background: glowColor === '#F4F8FF'
+                  ? 'radial-gradient(circle at 50% 50%, rgba(255,255,255,0.3) 0%, rgba(220,235,255,0.1) 55%, transparent 85%)'
+                  : `radial-gradient(circle at 50% 50%, ${glowColor}0E 0%, ${glowColor}07 55%, transparent 85%)`,
+              }}
+            />
+          </div>
+        </div>
+      )}
+
       {/* 4.5. Empty Glass Insert */}
       {baseType === 'classic' && showEmptyGlass && (
         <div className="absolute inset-0 z-[23] pointer-events-none flex items-center justify-center">
@@ -407,8 +443,6 @@ export const PenlightBase: React.FC<PenlightBaseProps> = ({
                 className="w-full h-full object-contain pointer-events-none select-none"
                 style={{
                   clipPath: 'ellipse(48% 56% at 50% 49%)',
-                  WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.5) 10%, black 26%)',
-                  maskImage: 'linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.5) 10%, black 26%)',
                 }}
               />
             </div>

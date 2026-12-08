@@ -197,7 +197,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
             <span className="absolute text-pink-300  text-xl  animate-float   pointer-events-none select-none" style={{ top: '91%', right: '22%', animationDelay: '0.5s' }}>✦</span>
 
             <div className="relative w-full h-full pointer-events-none">
-              <PenlightBase config={config} showEmptyGlass containerAspect={400 / 508} />
+              <PenlightBase config={config} showEmptyGlass showGloss containerAspect={400 / 508} />
             </div>
           </div>
           </div>
