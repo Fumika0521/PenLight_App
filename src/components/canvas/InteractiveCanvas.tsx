@@ -188,13 +188,6 @@ export const InteractiveCanvas: React.FC<InteractiveCanvasProps> = ({
     const stickerPixelY = rect.top + (s.y / 100) * rect.height;
 
     onSelectSticker(id);
-
-    // Bring touched sticker to front
-    const maxZ = Math.max(...stickers.map(s => s.zIndex ?? 0));
-    if ((s.zIndex ?? 0) < maxZ) {
-      onUpdateSticker(id, { zIndex: maxZ + 1 });
-    }
-
     setActiveDrag({
       id,
       type: action,
