@@ -190,7 +190,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
         {/* Hero — flex column: logo on top, penlight below, same bg = no split */}
         <div className="flex-1 min-h-0 flex flex-col">
           {/* Logo text — z-10 でペンライトの光より手前に表示 */}
-          <div className="text-center pt-5 shrink-0 relative z-10">
+          <div className="text-center pt-9 shrink-0 relative z-10">
             <h1 className="font-cursive text-6xl text-transparent bg-clip-text bg-gradient-to-r from-pink-400 via-rose-400 to-blue-400 font-bold pb-2">
               Light Deco ♡
             </h1>
@@ -265,8 +265,8 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
         <div
           className="bg-white/90 backdrop-blur-md border-t border-pink-100 flex items-center justify-around px-4 z-[55] relative shrink-0"
           style={nativeMode ? {
-            paddingTop: 'max(env(safe-area-inset-bottom), 16px)',
-            paddingBottom: 'max(env(safe-area-inset-bottom), 16px)',
+            paddingTop: '6px',
+            paddingBottom: 'max(env(safe-area-inset-bottom), 6px)',
           } : {
             paddingTop: `${DOCK_ICON_PAD}px`,
             paddingBottom: `${DOCK_ICON_PAD}px`,

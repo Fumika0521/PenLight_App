@@ -2,7 +2,7 @@
 export const APP_BG_CLASS = 'bg-[#FFF7FA]'; // Tailwind class — used in App root, desktop layout
 
 // Phone screen gradient — shared between home + select-base screens
-export const PHONE_BG_GRADIENT = 'bg-gradient-to-b from-[#FFF7FA] via-[#FFF4F9] to-[#f0f7ff]';
+export const PHONE_BG_GRADIENT = 'bg-gradient-to-b from-[#FFD6EB] via-[#FFE9F5] to-[#DCF0FF]';
 
 // Per-menu icon / label colors (inactive = active, bg appears only when active).
 // Desktop nav order: insert → ribbon → parts → rhinestone → text → photo (dark → light gradient)
