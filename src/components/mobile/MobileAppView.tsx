@@ -8,7 +8,7 @@ import {
 } from '../../types';
 import { PhotoPartCreatorModal } from '../modals/PhotoPartCreatorModal';
 import { PhotoStickerModal } from '../modals/PhotoStickerModal';
-import { PenlightLayerBox } from '../penlight/PenlightLayerBox';
+import { PenlightLayerBox, toDisplayColor } from '../penlight/PenlightLayerBox';
 import { INSERT_DEFAULTS } from '../../lib/insertDefaults';
 import { MENU_COLORS, menuActiveBg, PHONE_BG_GRADIENT, APP_BG_CLASS } from '../../lib/uiConstants';
 import { InteractiveCanvas } from '../canvas/InteractiveCanvas';
@@ -67,7 +67,7 @@ const HOME_CONFIG = {
   baseType: 'classic' as const,
   domeColor: '#bae6fd',
   domeOpacity: 0.5,
-  glowColor: '#ff6584',
+  glowColor: '#FF3C6E',
   glowIntensity: 0.85,
   isLightOn: true,
   glowMode: 'solid' as const,
@@ -112,12 +112,21 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
   const [hoveredInsert, setHoveredInsert] = useState<string | null>(null);
   const [hoveredEditorInsert, setHoveredEditorInsert] = useState<string | null>(null);
 
-  // Glow color → rgb string for insert hover radial-gradient
-  const glowRgb = (() => {
-    const c = config.glowColor || '#ff6584';
-    const r = parseInt(c.slice(1, 3), 16) || 251;
-    const g = parseInt(c.slice(3, 5), 16) || 113;
-    const b = parseInt(c.slice(5, 7), 16) || 133;
+  // 現在作業画面にセットされている insert の key を特定
+  const activeInsertKey = (() => {
+    const svgKey = stickers.find(s => s.layer === 'insert' || s.category === 'insert')?.svgKey;
+    if (svgKey === 'insert-moon-star-3d') return 'moon-star';
+    if (svgKey === 'insert-double-heart') return 'double-heart';
+    if (svgKey === 'insert-oshi-name') return 'empty-glass';
+    return null;
+  })();
+
+  // displayHex → rgb string（PenlightLayerBox の内側グローと同じ色を使用）
+  const displayRgb = (() => {
+    const c = toDisplayColor(config.glowColor || '#FF3C6E');
+    const r = parseInt(c.slice(1, 3), 16);
+    const g = parseInt(c.slice(3, 5), 16);
+    const b = parseInt(c.slice(5, 7), 16);
     return `${r},${g},${b}`;
   })();
 
@@ -389,7 +398,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                       className="w-28 h-20 overflow-hidden rounded-2xl flex items-center justify-center shadow-md transition-all duration-300"
                       style={{
                         background: (isSelected || hoveredInsert === item.key)
-                          ? `radial-gradient(circle, rgba(${glowRgb},0.5) 0%, rgba(${glowRgb},0.18) 65%, transparent 100%)`
+                          ? `radial-gradient(circle, rgba(${displayRgb},0.80) 0%, rgba(${displayRgb},0.40) 65%, transparent 100%)`
                           : 'white',
                       }}
                     >
@@ -423,7 +432,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                       className="w-28 h-20 overflow-hidden rounded-2xl flex items-center justify-center shadow-md transition-all duration-300"
                       style={{
                         background: (isSelected || hoveredInsert === item.key)
-                          ? `radial-gradient(circle, rgba(${glowRgb},0.5) 0%, rgba(${glowRgb},0.18) 65%, transparent 100%)`
+                          ? `radial-gradient(circle, rgba(${displayRgb},0.80) 0%, rgba(${displayRgb},0.40) 65%, transparent 100%)`
                           : 'white',
                       }}
                     >
@@ -501,7 +510,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
         {/* Right: Complete */}
         <div className="flex items-center gap-2">
           <button
-            onClick={() => { onSaveCompleteDesign?.(); setIsCompleteOpen(true); }}
+            onClick={() => setIsCompleteOpen(true)}
             className="px-7 py-3 bg-gradient-to-r from-pink-400 via-rose-400 to-pink-500 hover:from-pink-500 hover:to-rose-600 text-white font-extrabold text-base rounded-full shadow-xs active:scale-95 transition-all"
           >
             完成
@@ -509,25 +518,40 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
         </div>
       </div>
 
+      {/* Draft Save Toast — トップバーの区切り線直下に表示（フローの一部なので重ならない） */}
+      {showSaveToast && (
+        <div className="bg-white border-b border-pink-100 px-4 py-2.5 flex items-center justify-between shrink-0 z-30 animate-fade-in">
+          <span className="text-xs font-bold text-slate-700">下書き保存できました</span>
+          <button
+            onClick={() => { setShowSaveToast(false); setIsEditorGalleryOpen(true); }}
+            className="text-xs font-extrabold text-pink-500 hover:text-pink-400 ml-3 shrink-0 underline underline-offset-2"
+          >
+            保存画面へ
+          </button>
+        </div>
+      )}
+
       {/* Center Interactive Canvas — tap to close open panel */}
       <div
-        className="flex-1 relative overflow-hidden flex items-center justify-center px-1 py-2 min-h-0"
+        className="flex-1 min-h-0 p-2 bg-gradient-to-b from-pink-50/60 to-blue-50/40"
         onClick={() => setActivePanel(null)}
       >
-        <InteractiveCanvas
-          config={config}
-          stickers={stickers}
-          selectedId={selectedId}
-          onSelectSticker={onSelectSticker}
-          onUpdateSticker={onUpdateSticker}
-          onDeleteSticker={onDeleteSticker}
-          onDuplicateSticker={onDuplicateSticker}
-          onBringForward={onBringForward}
-          onSendBackward={onSendBackward}
-          isConcertMode={false}
-          panelOpen={activePanel !== null}
-          onRequestDelete={(id) => { onSelectSticker(id); setShowDeleteConfirm(true); }}
-        />
+        <div className="relative w-full h-full overflow-hidden rounded-3xl border border-pink-200/60 bg-white shadow-sm flex items-center justify-center">
+          <InteractiveCanvas
+            config={config}
+            stickers={stickers}
+            selectedId={selectedId}
+            onSelectSticker={onSelectSticker}
+            onUpdateSticker={onUpdateSticker}
+            onDeleteSticker={onDeleteSticker}
+            onDuplicateSticker={onDuplicateSticker}
+            onBringForward={onBringForward}
+            onSendBackward={onSendBackward}
+            isConcertMode={false}
+            panelOpen={activePanel !== null}
+            onRequestDelete={(id) => { onSelectSticker(id); setShowDeleteConfirm(true); }}
+          />
+        </div>
       </div>
 
       {/* Inline Panel — appears above bottom dock when a menu button is active */}
@@ -568,8 +592,8 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                       <div
                         className="w-28 h-20 overflow-hidden rounded-2xl flex items-center justify-center transition-all duration-300"
                         style={{
-                          background: hoveredEditorInsert === item.key
-                            ? `radial-gradient(circle, rgba(${glowRgb},0.5) 0%, rgba(${glowRgb},0.18) 65%, transparent 100%)`
+                          background: (hoveredEditorInsert === item.key || activeInsertKey === item.key)
+                            ? `radial-gradient(circle, rgba(${displayRgb},0.80) 0%, rgba(${displayRgb},0.40) 65%, transparent 100%)`
                             : 'white',
                         }}
                       >
@@ -593,8 +617,8 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                     <div
                       className="w-28 h-20 overflow-hidden rounded-2xl flex items-center justify-center transition-all duration-300"
                       style={{
-                        background: hoveredEditorInsert === 'empty-glass'
-                          ? `radial-gradient(circle, rgba(${glowRgb},0.5) 0%, rgba(${glowRgb},0.18) 65%, transparent 100%)`
+                        background: (hoveredEditorInsert === 'empty-glass' || activeInsertKey === 'empty-glass')
+                          ? `radial-gradient(circle, rgba(${displayRgb},0.80) 0%, rgba(${displayRgb},0.40) 65%, transparent 100%)`
                           : 'white',
                       }}
                     >
@@ -746,23 +770,6 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
         inline
       />
 
-      {/* Draft save toast */}
-      {showSaveToast && (
-        <div className="absolute top-24 left-3 right-3 z-[75] animate-fade-in">
-          <div className="bg-slate-800/92 text-white rounded-2xl px-4 py-3 flex items-center justify-between shadow-lg backdrop-blur-sm">
-            <div className="flex items-center gap-2">
-              <Check className="w-4 h-4 text-green-400 shrink-0" />
-              <span className="text-xs font-bold">下書き保存しました</span>
-            </div>
-            <button
-              onClick={() => { setShowSaveToast(false); setIsEditorGalleryOpen(true); }}
-              className="text-xs font-extrabold text-pink-300 hover:text-pink-200 ml-3 shrink-0 underline underline-offset-2"
-            >
-              マイページへ
-            </button>
-          </div>
-        </div>
-      )}
 
       {/* Back Confirmation Dialog */}
       {showBackConfirm && (

@@ -18,6 +18,33 @@ const PENLIGHT_BASE_IMAGES: Record<string, string> = {
   wand:    '/assets/hires/penlight_wand.svg',
 };
 
+// プリセット glowColor → 淡い表示色（ガラス内側グロー用）
+const GLOW_DISPLAY_COLORS: Record<string, string> = {
+  '#ff3c6e': '#ffb3c1',
+  '#ef4444': '#fca5a5',
+  '#f97316': '#fed7aa',
+  '#eab308': '#fde68a',
+  '#10b981': '#a7f3d0',
+  '#38bdf8': '#bae6fd',
+  '#a855f7': '#d8b4fe',
+  '#f4f8ff': '#F4F8FF',
+};
+
+/** glowColor の hex から内側グロー用の淡い色を返す。
+ *  プリセットに一致すれば displayHex、カスタムカラーは白と 60% 混色。 */
+export function toDisplayColor(hexColor: string): string {
+  const preset = GLOW_DISPLAY_COLORS[hexColor.toLowerCase()];
+  if (preset) return preset;
+  if (!hexColor.startsWith('#') || hexColor.length < 7) return hexColor;
+  const r = parseInt(hexColor.slice(1, 3), 16);
+  const g = parseInt(hexColor.slice(3, 5), 16);
+  const b = parseInt(hexColor.slice(5, 7), 16);
+  const rr = Math.round(r * 0.4 + 255 * 0.6).toString(16).padStart(2, '0');
+  const gg = Math.round(g * 0.4 + 255 * 0.6).toString(16).padStart(2, '0');
+  const bb = Math.round(b * 0.4 + 255 * 0.6).toString(16).padStart(2, '0');
+  return `#${rr}${gg}${bb}`;
+}
+
 export const COLLAR_MASK_1TO1: Record<string, string> = {
   classic: 'linear-gradient(to bottom, transparent 0%, transparent 40.9%, black 41.3%)',
   heart2:  'linear-gradient(to bottom, transparent 0%, transparent 40.9%, black 41.3%)',
@@ -80,6 +107,7 @@ export const PenlightLayerBox: React.FC<PenlightLayerBoxProps> = ({
   const hasInsert = insertOverlay != null || insertStickers.length > 0;
   const baseSrc = PENLIGHT_BASE_IMAGES[config.baseType] || PENLIGHT_BASE_IMAGES.classic;
   const collarMask = COLLAR_MASK_1TO1[config.baseType] || COLLAR_MASK_1TO1.classic;
+  const innerGlowColor = toDisplayColor(config.glowColor);
 
   // squareFrame=true: 正方形の自己サイズコンテナ（ホーム画面用）
   // squareFrame=false: absolute inset-0 でコンテナを満たす（作業画面・モーダル用）
@@ -119,7 +147,7 @@ export const PenlightLayerBox: React.FC<PenlightLayerBoxProps> = ({
             style={{
               clipPath: `circle(${DOME_R}% at ${DOME_CX}% ${DOME_CY}%)`,
               WebkitClipPath: `circle(${DOME_R}% at ${DOME_CX}% ${DOME_CY}%)`,
-              background: `radial-gradient(circle at ${DOME_CX}% ${DOME_CY}%, ${config.glowColor}80 0%, ${config.glowColor}66 35%, ${config.glowColor}59 70%, ${config.glowColor}40 90%, transparent 100%)`,
+              background: `radial-gradient(circle at ${DOME_CX}% ${DOME_CY}%, ${innerGlowColor}cc 0%, ${innerGlowColor}99 35%, ${innerGlowColor}66 70%, ${innerGlowColor}33 90%, transparent 100%)`,
             }}
           />
         )}

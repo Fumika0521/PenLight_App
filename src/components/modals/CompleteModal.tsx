@@ -29,6 +29,7 @@ export const CompleteModal: React.FC<CompleteModalProps> = ({
 
   const handleSave = () => {
     onExportImage();
+    onSaveToGallery?.();
     setIsSaved(true);
     setTimeout(() => setIsSaved(false), 2500);
   };
@@ -106,13 +107,13 @@ export const CompleteModal: React.FC<CompleteModalProps> = ({
             {/* Sparkle background elements */}
             <div className="absolute inset-0 pointer-events-none">
               {/* top center */}
-              <span className="absolute text-yellow-300 text-sm  animate-sparkle" style={{ top: '4%',  left: '50%', transform: 'translateX(-50%)', animationDelay: '0s'   }}>✦</span>
+              <span className="absolute text-yellow-300 text-xl  animate-sparkle" style={{ top: '4%',  left: '50%', transform: 'translateX(-50%)', animationDelay: '0s'   }}>✦</span>
               {/* left × 2 */}
-              <span className="absolute text-pink-400  text-xs  animate-sparkle" style={{ top: '28%', left: '5%',  animationDelay: '0.6s' }}>✧</span>
-              <span className="absolute text-purple-300 text-sm  animate-sparkle" style={{ top: '65%', left: '22%', animationDelay: '1.1s' }}>✦</span>
+              <span className="absolute text-pink-400  text-base animate-sparkle" style={{ top: '28%', left: '5%',  animationDelay: '0.6s' }}>✧</span>
+              <span className="absolute text-purple-300 text-xl  animate-sparkle" style={{ top: '65%', left: '22%', animationDelay: '1.1s' }}>✦</span>
               {/* right × 2 */}
-              <span className="absolute text-blue-300  text-sm  animate-sparkle" style={{ top: '30%', right: '5%', animationDelay: '0.3s' }}>✦</span>
-              <span className="absolute text-pink-300  text-xs  animate-sparkle" style={{ top: '68%', right: '6%', animationDelay: '0.9s' }}>✧</span>
+              <span className="absolute text-blue-300  text-xl  animate-sparkle" style={{ top: '30%', right: '5%', animationDelay: '0.3s' }}>✦</span>
+              <span className="absolute text-pink-300  text-base animate-sparkle" style={{ top: '68%', right: '6%', animationDelay: '0.9s' }}>✧</span>
             </div>
 
             {/* Penlight — PenlightLayerBox が glow・insert・gloss すべてを担当 */}

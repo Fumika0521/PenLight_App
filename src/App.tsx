@@ -25,7 +25,7 @@ const INITIAL_CONFIG: PenlightConfig = {
   baseType: 'classic',
   domeColor: '#bae6fd',
   domeOpacity: 0.5,
-  glowColor: '#ff6584',
+  glowColor: '#FF3C6E',
   glowIntensity: 0.85,
   isLightOn: true,
   glowMode: 'solid',

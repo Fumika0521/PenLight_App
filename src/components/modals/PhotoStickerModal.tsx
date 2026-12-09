@@ -266,24 +266,12 @@ export const PhotoStickerModal: React.FC<Props> = ({ file, onClose, onAdd }) => 
     setError('');
     setStep('processing');
     try {
-      let blob: Blob;
-      if (shape === 'auto') {
-        // 1. Try fast solid-color removal first
-        const colorBlob = await tryColorRemoval(file);
-        if (colorBlob) {
-          blob = colorBlob;
-        } else {
-          // 2. AI background removal (isnet_fp16 by default)
-          const { removeBackground } = await import('@imgly/background-removal');
-          const aiBlob = await removeBackground(file, {
-            // No publicPath → library default: staticimgly.com CDN (isnet_fp16)
-            output: { format: 'image/png', quality: 1 },
-          });
-          blob = await cleanAlpha(aiBlob);
-        }
-      } else {
-        blob = await applyShapeMask(file, shape);
-      }
+      // AI background removal（常にAIを使用して安定した品質を確保）
+      const { removeBackground } = await import('@imgly/background-removal');
+      const aiBlob = await removeBackground(file, {
+        output: { format: 'image/png', quality: 1 },
+      });
+      const blob = await cleanAlpha(aiBlob);
       setProcessedBlob(blob);
       setStep('preview');
     } catch (err) {
@@ -442,29 +430,11 @@ export const PhotoStickerModal: React.FC<Props> = ({ file, onClose, onAdd }) => 
             {previewSrc && <img src={previewSrc} alt="選択した写真" className="w-full h-full object-contain" />}
           </div>
 
-          <div>
-            <p className="text-xs font-bold text-slate-700 mb-3 text-center">切り抜き方を選んでね♡</p>
-            <div className="grid grid-cols-5 gap-2">
-              {SHAPE_OPTIONS.map((opt) => (
-                <button
-                  key={opt.key}
-                  onClick={() => setShape(opt.key)}
-                  className={`flex flex-col items-center gap-1 p-2 rounded-2xl border-2 transition-all ${
-                    shape === opt.key
-                      ? 'border-pink-400 bg-pink-50 scale-105 shadow-sm'
-                      : 'border-slate-200 hover:border-pink-200 bg-white'
-                  }`}
-                >
-                  <span className="text-xl leading-none">{opt.emoji}</span>
-                  <span className="text-[10px] font-bold text-slate-600 leading-tight">{opt.label}</span>
-                </button>
-              ))}
-            </div>
-            {shape === 'auto' && (
-              <p className="text-[11px] text-slate-500 text-center mt-2 leading-tight">
-                単色の背景は素早く除去。複雑な背景はAIで自動除去します
-              </p>
-            )}
+          <div className="bg-pink-50 rounded-2xl px-4 py-3 flex items-start gap-2">
+            <span className="text-lg leading-none mt-0.5">✂️</span>
+            <p className="text-xs text-pink-600 font-semibold leading-relaxed">
+              AIが自動で背景を切り抜きます
+            </p>
           </div>
 
           {error && (
@@ -486,9 +456,7 @@ export const PhotoStickerModal: React.FC<Props> = ({ file, onClose, onAdd }) => 
           <Loader2 className="w-12 h-12 text-pink-400 animate-spin" />
           <div className="text-center space-y-1">
             <p className="font-extrabold text-slate-700">背景を切り抜いています…</p>
-            {shape === 'auto' && (
-              <p className="text-xs text-slate-500">初回はAIモデルの読み込みで少し時間がかかります</p>
-            )}
+            <p className="text-xs text-slate-500">初回はAIモデルの読み込みで少し時間がかかります</p>
           </div>
         </div>
       )}
@@ -616,7 +584,7 @@ export const PhotoStickerModal: React.FC<Props> = ({ file, onClose, onAdd }) => 
             className="w-full py-3 bg-gradient-to-r from-pink-400 via-rose-400 to-pink-500 text-white font-extrabold text-sm rounded-full shadow-md transition active:scale-95 flex items-center justify-center gap-2"
           >
             <Check className="w-4 h-4 stroke-[2.5]" />
-            ペンライトに追加する
+            追加する
           </button>
         </div>
       )}

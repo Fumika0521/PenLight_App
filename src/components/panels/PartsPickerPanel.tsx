@@ -402,7 +402,7 @@ export const PartsPickerPanel: React.FC<PartsPickerPanelProps> = ({
         <div className="space-y-4 text-xs">
           {/* Custom Text Generator */}
           <div className="bg-pink-50/70 p-3 rounded-2xl border border-pink-100 space-y-2">
-            <label className="font-bold text-slate-700 block">好きな文字・推しの名前を入力してね♡</label>
+            <label className="font-bold text-slate-700 block">好きな文字を入力してね♡</label>
             <div className="flex gap-1.5">
               <input
                 type="text"
@@ -423,20 +423,17 @@ export const PartsPickerPanel: React.FC<PartsPickerPanelProps> = ({
             </div>
 
             {/* Color choices for text */}
-            <div className="flex items-center gap-2 pt-1">
-              <span className="text-[11px] text-slate-600">文字色:</span>
-              <div className="flex gap-1.5">
-                {['#ff6584', '#38bdf8', '#c084fc', '#f59e0b', '#10b981', '#334155'].map((c) => (
-                  <button
-                    key={c}
-                    onClick={() => setCustomTextColor(c)}
-                    className={`w-5 h-5 rounded-full border transition ${
-                      customTextColor === c ? 'ring-2 ring-pink-400 scale-110' : 'border-slate-200'
-                    }`}
-                    style={{ backgroundColor: c }}
-                  />
-                ))}
-              </div>
+            <div className="flex gap-1.5 pt-1">
+              {['#ff6584', '#38bdf8', '#c084fc', '#f59e0b', '#10b981', '#334155'].map((c) => (
+                <button
+                  key={c}
+                  onClick={() => setCustomTextColor(c)}
+                  className={`w-5 h-5 rounded-full border transition ${
+                    customTextColor === c ? 'ring-2 ring-pink-400 scale-110' : 'border-slate-200'
+                  }`}
+                  style={{ backgroundColor: c }}
+                />
+              ))}
             </div>
 
             {/* Recently Used Texts */}
@@ -552,7 +549,7 @@ export const PartsPickerPanel: React.FC<PartsPickerPanelProps> = ({
               好きな写真をアップロード
             </h4>
             <p className="text-[11px] text-slate-500">
-              好きな写真をペンライトに飾ってね♡
+              好きな写真を飾ってね♡
             </p>
             {/* Hidden file input — value cleared after each selection so same file re-triggers */}
             <input

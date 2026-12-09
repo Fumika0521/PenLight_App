@@ -266,21 +266,13 @@ export const STICKER_CATALOG: StickerDef[] = [
   },
 
   // ================= 3D RHINESTONES & CHARMS =================
+  // 4列グリッド配置: [濃いピンク, 青, 濃いオレンジ, 水色 / 薄いピンク, 紫, 薄いオレンジ, 緑 / 白, 黒]
   {
     key: 'rhinestone-pink-3d',
-    name: 'ストーン（ピュアピンク）',
+    name: 'ストーン（ピンク）',
     category: 'rhinestone',
-    popular: true,
     is3d: true,
     imagePath: '/assets/stickers/rhinestone_pink.png',
-    defaultScale: 0.34,
-  },
-  {
-    key: 'stone-red',
-    name: 'ストーン（赤）',
-    category: 'rhinestone',
-    is3d: true,
-    imagePath: '/assets/stickers/stone_red.png',
     defaultScale: 0.34,
   },
   {
@@ -292,11 +284,27 @@ export const STICKER_CATALOG: StickerDef[] = [
     defaultScale: 0.34,
   },
   {
+    key: 'stone-orange',
+    name: 'ストーン（オレンジ）',
+    category: 'rhinestone',
+    is3d: true,
+    imagePath: '/assets/stickers/stone_orange.png',
+    defaultScale: 0.34,
+  },
+  {
     key: 'stone-lightblue',
     name: 'ストーン（水色）',
     category: 'rhinestone',
     is3d: true,
     imagePath: '/assets/stickers/stone_lightblue.png',
+    defaultScale: 0.34,
+  },
+  {
+    key: 'stone-red',
+    name: 'ストーン（薄ピンク）',
+    category: 'rhinestone',
+    is3d: true,
+    imagePath: '/assets/stickers/stone_red.png',
     defaultScale: 0.34,
   },
   {
@@ -308,11 +316,11 @@ export const STICKER_CATALOG: StickerDef[] = [
     defaultScale: 0.34,
   },
   {
-    key: 'stone-pink',
-    name: 'ストーン（ピンク）',
+    key: 'rhinestone-peach-3d',
+    name: 'ストーン（ピーチ）',
     category: 'rhinestone',
     is3d: true,
-    imagePath: '/assets/stickers/stone_pink.png',
+    imagePath: '/assets/stickers/rhinestone_peach.png',
     defaultScale: 0.34,
   },
   {
@@ -332,43 +340,11 @@ export const STICKER_CATALOG: StickerDef[] = [
     defaultScale: 0.34,
   },
   {
-    key: 'stone-orange',
-    name: 'ストーン（オレンジ）',
-    category: 'rhinestone',
-    is3d: true,
-    imagePath: '/assets/stickers/stone_orange.png',
-    defaultScale: 0.34,
-  },
-  {
     key: 'stone-black',
     name: 'ストーン（黒）',
     category: 'rhinestone',
     is3d: true,
     imagePath: '/assets/stickers/stone_black.png',
-    defaultScale: 0.34,
-  },
-  {
-    key: 'rhinestone-rose-3d',
-    name: 'ストーン（ローズ）',
-    category: 'rhinestone',
-    is3d: true,
-    imagePath: '/assets/stickers/rhinestone_rose.png',
-    defaultScale: 0.34,
-  },
-  {
-    key: 'rhinestone-peach-3d',
-    name: 'ストーン（ピーチ）',
-    category: 'rhinestone',
-    is3d: true,
-    imagePath: '/assets/stickers/rhinestone_peach.png',
-    defaultScale: 0.34,
-  },
-  {
-    key: 'rhinestone-violet-3d',
-    name: 'ストーン（バイオレット）',
-    category: 'rhinestone',
-    is3d: true,
-    imagePath: '/assets/stickers/rhinestone_violet.png',
     defaultScale: 0.34,
   },
   {

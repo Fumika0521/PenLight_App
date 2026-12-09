@@ -242,25 +242,12 @@ export const PhotoPartCreatorModal: React.FC<Props> = ({ isOpen, onClose, onPart
             onChange={handleFileChange}
           />
 
-          {/* Shape selector */}
-          <div>
-            <p className="text-xs font-bold text-slate-500 mb-2">切り抜き方</p>
-            <div className="grid grid-cols-4 gap-2">
-              {SHAPE_OPTIONS.map((opt) => (
-                <button
-                  key={opt.key}
-                  onClick={() => setShape(opt.key)}
-                  className={`flex flex-col items-center py-3 rounded-2xl border-2 text-sm font-bold transition-all ${
-                    shape === opt.key
-                      ? 'border-pink-400 bg-pink-50 text-pink-600'
-                      : 'border-slate-100 bg-white text-slate-500 hover:border-pink-200'
-                  }`}
-                >
-                  <span className="text-xl mb-0.5">{opt.emoji}</span>
-                  {opt.label}
-                </button>
-              ))}
-            </div>
+          {/* Auto cutout description */}
+          <div className="flex items-start gap-2 bg-pink-50 rounded-2xl px-4 py-3">
+            <Sparkles className="w-4 h-4 text-pink-400 mt-0.5 shrink-0" />
+            <p className="text-xs text-pink-600 font-semibold leading-relaxed">
+              AIが自動で背景を切り抜きます。写真を選んでボタンを押すだけ♡
+            </p>
           </div>
 
           {/* Tips */}
@@ -289,7 +276,7 @@ export const PhotoPartCreatorModal: React.FC<Props> = ({ isOpen, onClose, onPart
                 : 'bg-slate-100 text-slate-400 cursor-not-allowed'
             }`}
           >
-            {shape === 'auto' ? '✂️ 自動で切り抜く' : '切り抜く'}
+            ✂️ 自動で切り抜く
           </button>
         </div>
       )}

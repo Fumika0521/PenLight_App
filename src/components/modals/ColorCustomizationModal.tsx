@@ -3,7 +3,7 @@ import { PenlightConfig, StickerItem } from '../../types';
 import { PenlightLayerBox } from '../penlight/PenlightLayerBox';
 import { StickerSVG } from '../stickers/StickerSVG';
 import { myPartFilterStyle } from './PhotoPartCreatorModal';
-import { X, Check, Sparkles, Sun } from 'lucide-react';
+import { X, Check } from 'lucide-react';
 
 const STICKER_BASE_PCT = 18.95;
 const HANDLE_BASE_PCT  = 23.16;
@@ -30,13 +30,13 @@ const COVER_COLORS = [
 ];
 
 const GLOW_COLORS = [
+  { name: 'ピンク',  hex: '#FF3C6E', displayHex: '#ffb3c1' },
   { name: '赤',      hex: '#ef4444', displayHex: '#fca5a5' },
   { name: 'オレンジ', hex: '#f97316', displayHex: '#fed7aa' },
   { name: '黄色',    hex: '#eab308', displayHex: '#fde68a' },
   { name: '緑',      hex: '#10b981', displayHex: '#a7f3d0' },
   { name: '青',      hex: '#38bdf8', displayHex: '#bae6fd' },
   { name: '紫',      hex: '#a855f7', displayHex: '#d8b4fe' },
-  { name: 'ピンク',  hex: '#FF3C6E', displayHex: '#ffb3c1' },
   { name: '白',      hex: '#F4F8FF', displayHex: '#F4F8FF' },
 ];
 
@@ -136,8 +136,7 @@ export const ColorCustomizationModal: React.FC<ColorCustomizationModalProps> = (
           {/* Glow / Light Color */}
           <div>
             <div className="mb-1.5">
-              <label className="text-xs font-bold text-slate-700 flex items-center gap-1">
-                <Sun className="w-3.5 h-3.5 text-amber-500" />
+              <label className="text-xs font-bold text-slate-700">
                 ペンライトの発光カラー
               </label>
             </div>
@@ -146,7 +145,7 @@ export const ColorCustomizationModal: React.FC<ColorCustomizationModalProps> = (
                 <button
                   key={g.hex}
                   onClick={() =>
-                    setTempConfig((prev) => ({ ...prev, glowColor: g.hex, isLightOn: true }))
+                    setTempConfig((prev) => ({ ...prev, glowColor: g.hex, isLightOn: true, glowMode: 'solid' }))
                   }
                   className={`h-7 rounded-xl border-2 transition-all ${
                     tempConfig.glowColor === g.hex
@@ -175,7 +174,7 @@ export const ColorCustomizationModal: React.FC<ColorCustomizationModalProps> = (
                   className="opacity-0 w-0 h-0 absolute"
                   value={tempConfig.glowColor}
                   onChange={(e) =>
-                    setTempConfig((prev) => ({ ...prev, glowColor: e.target.value, isLightOn: true }))
+                    setTempConfig((prev) => ({ ...prev, glowColor: e.target.value, isLightOn: true, glowMode: 'solid' }))
                   }
                 />
               </label>
@@ -183,35 +182,6 @@ export const ColorCustomizationModal: React.FC<ColorCustomizationModalProps> = (
           </div>
 
 
-          {/* Glow Animation Mode */}
-          <div>
-            <label className="text-xs font-bold text-slate-700 flex items-center gap-1 mb-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-purple-400" />
-              ライトのアニメーション
-            </label>
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              <button
-                onClick={() => setTempConfig((prev) => ({ ...prev, glowMode: 'solid' }))}
-                className={`py-2 px-3 rounded-xl border font-bold transition ${
-                  tempConfig.glowMode === 'solid'
-                    ? 'border-pink-400 bg-pink-50 text-pink-600'
-                    : 'border-slate-200 text-slate-600 hover:bg-slate-50'
-                }`}
-              >
-                ずっと光る
-              </button>
-              <button
-                onClick={() => setTempConfig((prev) => ({ ...prev, glowMode: 'pulse' }))}
-                className={`py-2 px-3 rounded-xl border font-bold transition ${
-                  tempConfig.glowMode === 'pulse'
-                    ? 'border-pink-400 bg-pink-50 text-pink-600'
-                    : 'border-slate-200 text-slate-600 hover:bg-slate-50'
-                }`}
-              >
-                ふわっと光る
-              </button>
-            </div>
-          </div>
         </div>
 
         {/* Footer */}
