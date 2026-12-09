@@ -165,10 +165,10 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
         )}
 
         {/* Hero — flex column: logo on top, penlight below, same bg = no split */}
-        <div className="flex-1 flex flex-col overflow-hidden">
+        <div className="flex-1 flex flex-col">
           {/* Logo text as normal flex item — stays above penlight */}
           <div className="text-center pt-5 shrink-0">
-            <h1 className="font-cursive text-6xl text-transparent bg-clip-text bg-gradient-to-r from-pink-400 via-rose-400 to-blue-400 font-bold">
+            <h1 className="font-cursive text-6xl text-transparent bg-clip-text bg-gradient-to-r from-pink-400 via-rose-400 to-blue-400 font-bold pb-2">
               Light Deco ♡
             </h1>
             <p className="text-base text-pink-400 font-bold mt-0.5" style={{ letterSpacing: '0.15em', marginRight: '-0.15em' }}>

@@ -1,13 +1,15 @@
 import React, { useState } from 'react';
 import { SavedProject } from '../../types';
-import { PenlightBase, HEAD_SCALE, HEAD_ORIGIN } from '../penlight/PenlightBase';
+import { PenlightBase } from '../penlight/PenlightBase';
 import { StickerSVG } from '../stickers/StickerSVG';
 import { myPartFilterStyle } from './PhotoPartCreatorModal';
 import { X, FolderHeart, Trash2, Sparkles, Pencil, Check } from 'lucide-react';
 
-// Constants matching InteractiveCanvas
-const DOME_Y = 33.4;
-const DOME_R = 13.3;
+// Constants matching InteractiveCanvas (1:1 box coordinate system)
+const DOME_CX = 49.95;
+const DOME_CY = 26.0;
+const DOME_R  = 16.7;
+const PENLIGHT_TOP = 16.04;
 const INSERT_OFFSET_Y = -4;
 
 // Sticker base sizes as % of canvas width (reference: 380px canvas)
@@ -25,11 +27,15 @@ const PREVIEW_BASE_IMAGES: Record<string, string> = {
   wand:    '/assets/hires/penlight_wand.svg',
 };
 
-const PREVIEW_COLLAR_MASK: Record<string, string> = {
-  classic: 'linear-gradient(to bottom, transparent 0%, transparent 43.8%, black 44.1%)',
-  heart2:  'linear-gradient(to bottom, transparent 0%, transparent 43.8%, black 44.1%)',
-  panel:   'linear-gradient(to bottom, transparent 0%, transparent 45%, black 48%)',
-  wand:    'linear-gradient(to bottom, transparent 0%, transparent 38%, black 42%)',
+// 1:1 box 座標での襟マスク（InteractiveCanvas と同一）
+// 変換式: (canvas% - PENLIGHT_TOP) × 53/36
+// classic transparent: (43.8 - 16.04) × 53/36 = 40.9%
+//         black:       (44.1 - 16.04) × 53/36 = 41.3%
+const COLLAR_MASK_1TO1: Record<string, string> = {
+  classic: 'linear-gradient(to bottom, transparent 0%, transparent 40.9%, black 41.3%)',
+  heart2:  'linear-gradient(to bottom, transparent 0%, transparent 40.9%, black 41.3%)',
+  panel:   'linear-gradient(to bottom, transparent 0%, transparent 42.6%, black 47.1%)',
+  wand:    'linear-gradient(to bottom, transparent 0%, transparent 32.3%, black 38.2%)',
 };
 
 function oshiNameFontPx(len: number): number {
@@ -144,7 +150,6 @@ export const GalleryModal: React.FC<GalleryModalProps> = ({
             <div className="grid grid-cols-2 gap-3">
               {filtered.map((p) => {
                 const hasInsert = p.stickers.some(s => s.category === 'insert' || s.layer === 'insert');
-                const collarMask = PREVIEW_COLLAR_MASK[p.config.baseType] || PREVIEW_COLLAR_MASK.classic;
                 const baseSrc = PREVIEW_BASE_IMAGES[p.config.baseType] || PREVIEW_BASE_IMAGES.classic;
 
                 return (
@@ -159,47 +164,55 @@ export const GalleryModal: React.FC<GalleryModalProps> = ({
                       className="aspect-[36/53] rounded-xl overflow-hidden cursor-pointer mb-2 relative bg-transparent"
                       style={{ containerType: 'inline-size' } as React.CSSProperties}
                     >
-                      {/* 1. PenlightBase */}
-                      <div className="absolute inset-0 z-0 pointer-events-none">
-                        <PenlightBase
-                          config={p.config}
-                          showGloss={false}
-                          showEmptyGlass={!hasInsert}
-                        />
-                      </div>
+                      {/* ── 統合 1:1 box ─────────────────────────────────────────────────────
+                          ペンライトに関わるすべてのレイヤーを1つの正方形の箱に収める。
+                      ──────────────────────────────────────────────────────────────────── */}
+                      <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
+                        <div className="relative" style={{ width: '100%', maxHeight: '100%', aspectRatio: '1 / 1' }}>
 
-                      {/* 2. Dome radial glow */}
-                      {p.config.isLightOn && (
-                        <div
-                          className="absolute inset-0 z-[5] pointer-events-none"
-                          style={{
-                            clipPath: `circle(${DOME_R}% at 50% ${DOME_Y}%)`,
-                            WebkitClipPath: `circle(${DOME_R}% at 50% ${DOME_Y}%)`,
-                            background: p.config.glowColor === '#F4F8FF'
-                              ? `radial-gradient(circle at 50% ${DOME_Y}%, rgba(255,255,255,0.6) 0%, rgba(220,235,255,0.25) 60%, transparent 88%)`
-                              : `radial-gradient(circle at 50% ${DOME_Y}%, ${p.config.glowColor}40 0%, ${p.config.glowColor}18 60%, transparent 88%)`,
-                          }}
-                        />
-                      )}
+                          {/* z-0: PenlightBase（glow mask + penlight body + showEmptyGlass） */}
+                          <div className="absolute inset-0 z-0 pointer-events-none">
+                            <PenlightBase
+                              config={p.config}
+                              showGloss={false}
+                              showEmptyGlass={!hasInsert}
+                            />
+                          </div>
 
-                      {/* 3. Insert layer */}
-                      <div
-                        className="absolute inset-0 z-10 pointer-events-none"
-                        style={{
-                          clipPath: `circle(${DOME_R}% at 50% ${DOME_Y}%)`,
-                          WebkitClipPath: `circle(${DOME_R}% at 50% ${DOME_Y}%)`,
-                        }}
-                      >
+                          {/* z-[5]: ドーム発光グラデーション */}
+                          {p.config.isLightOn && (
+                            <div
+                              className="absolute inset-0 z-[5] pointer-events-none"
+                              style={{
+                                clipPath: `circle(${DOME_R}% at ${DOME_CX}% ${DOME_CY}%)`,
+                                WebkitClipPath: `circle(${DOME_R}% at ${DOME_CX}% ${DOME_CY}%)`,
+                                background: p.config.glowColor === '#F4F8FF'
+                                  ? `radial-gradient(circle at ${DOME_CX}% ${DOME_CY}%, rgba(255,255,255,0.75) 0%, rgba(220,235,255,0.55) 55%, rgba(200,220,255,0.3) 88%, transparent 100%)`
+                                  : `radial-gradient(circle at ${DOME_CX}% ${DOME_CY}%, ${p.config.glowColor}99 0%, ${p.config.glowColor}80 55%, ${p.config.glowColor}50 88%, transparent 100%)`,
+                              }}
+                            />
+                          )}
+
+                          {/* z-10: insert 中身 */}
+                          <div
+                            className="absolute inset-0 z-10 pointer-events-none"
+                            style={{
+                              clipPath: `circle(${DOME_R}% at ${DOME_CX}% ${DOME_CY}%)`,
+                              WebkitClipPath: `circle(${DOME_R}% at ${DOME_CX}% ${DOME_CY}%)`,
+                            }}
+                          >
                         {p.stickers
                           .filter(s => s.category === 'insert' || s.layer === 'insert')
-                          .map(sticker => (
+                          .map(sticker => {
+                            const yBox = (sticker.y + INSERT_OFFSET_Y - PENLIGHT_TOP) * (53 / 36);
+                            return (
                             <div
                               key={sticker.id}
                               className="absolute"
                               style={{
                                 left: `${sticker.x}%`,
-                                top: `${sticker.y + INSERT_OFFSET_Y}%`,
-                                width: `${31 * sticker.scale}%`,
+                                top: `${yBox}%`,
+                                width: `${32.6 * sticker.scale}%`,
                                 aspectRatio: '304 / 260',
                                 transform: `translate(-50%, -50%) rotate(${sticker.rotation}deg)${sticker.flipX ? ' scaleX(-1)' : ''}`,
                                 zIndex: sticker.zIndex,
@@ -213,7 +226,6 @@ export const GalleryModal: React.FC<GalleryModalProps> = ({
                                   className="w-full h-full object-contain"
                                   style={{
                                     filter: sticker.cssFilter || undefined,
-                                    clipPath: 'ellipse(44% 54% at 50% 49%)',
                                   }}
                                 />
                               )}
@@ -240,36 +252,43 @@ export const GalleryModal: React.FC<GalleryModalProps> = ({
                                 </div>
                               )}
                             </div>
-                          ))}
-                      </div>
+                            );
+                          })}
+                          </div>{/* end insert layer */}
 
-                      {/* 4. Collar overlay */}
-                      <div className="absolute inset-0 z-[20] pointer-events-none">
-                        <img
-                          src={baseSrc}
-                          alt=""
-                          className="w-full h-full object-contain"
-                          style={{
-                            WebkitMaskImage: collarMask,
-                            maskImage: collarMask,
-                          }}
-                        />
-                      </div>
+                          {/* z-[15]: penlight_front（王冠を中身より手前に） */}
+                          {p.config.baseType === 'classic' && (
+                            <img
+                              src="/assets/hires/penlight_front.png"
+                              alt=""
+                              className="absolute inset-0 z-[15] w-full h-full object-contain pointer-events-none select-none"
+                            />
+                          )}
 
-                      {/* 5. Dome gloss */}
-                      {p.config.baseType === 'classic' && (
-                        <div className="absolute inset-0 z-[25] pointer-events-none">
-                          <img
-                            src="/assets/hires/dome_gloss.png"
-                            alt=""
-                            className="w-full h-full object-contain"
-                            style={{
-                              transform: `scale(${HEAD_SCALE})`,
-                              transformOrigin: HEAD_ORIGIN,
-                            }}
-                          />
-                        </div>
-                      )}
+                          {/* z-[20]: 襟オーバーレイ（1:1 box 座標のマスク） */}
+                          <div className="absolute inset-0 pointer-events-none z-[20]">
+                            <img
+                              src={baseSrc}
+                              alt=""
+                              className="w-full h-full object-contain"
+                              style={{
+                                WebkitMaskImage: COLLAR_MASK_1TO1[p.config.baseType] || COLLAR_MASK_1TO1.classic,
+                                maskImage: COLLAR_MASK_1TO1[p.config.baseType] || COLLAR_MASK_1TO1.classic,
+                              }}
+                            />
+                          </div>
+
+                          {/* z-[25]: dome_gloss（スケールなし、同じ 1:1 box に object-contain） */}
+                          {p.config.baseType === 'classic' && (
+                            <img
+                              src="/assets/hires/dome_gloss.png"
+                              alt=""
+                              className="absolute inset-0 z-[25] w-full h-full object-contain pointer-events-none select-none"
+                            />
+                          )}
+
+                        </div>{/* end 統合 1:1 box */}
+                      </div>
 
                       {/* 6. Stickers layer — sizes as % of canvas width for auto-scaling */}
                       <div className="absolute inset-0 z-30 pointer-events-none">

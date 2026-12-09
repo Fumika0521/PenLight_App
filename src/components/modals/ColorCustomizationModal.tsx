@@ -5,8 +5,10 @@ import { StickerSVG } from '../stickers/StickerSVG';
 import { myPartFilterStyle } from './PhotoPartCreatorModal';
 import { X, Check, Sparkles, Sun } from 'lucide-react';
 
-const DOME_Y = 33.4;
-const DOME_R = 13.3;
+const DOME_CX = 49.95;
+const DOME_CY = 26.0;
+const DOME_R  = 16.7;
+const PENLIGHT_TOP = 16.04;
 const INSERT_OFFSET_Y = -4;
 const STICKER_BASE_PCT = 18.95;
 const HANDLE_BASE_PCT  = 23.16;
@@ -46,7 +48,7 @@ const GLOW_COLORS = [
   { name: '緑',      hex: '#10b981', displayHex: '#a7f3d0' },
   { name: '青',      hex: '#38bdf8', displayHex: '#bae6fd' },
   { name: '紫',      hex: '#a855f7', displayHex: '#d8b4fe' },
-  { name: 'ピンク',  hex: '#ff4b72', displayHex: '#ffb3c1' },
+  { name: 'ピンク',  hex: '#FF3C6E', displayHex: '#ffb3c1' },
   { name: '白',      hex: '#F4F8FF', displayHex: '#F4F8FF' },
 ];
 
@@ -99,37 +101,44 @@ export const ColorCustomizationModal: React.FC<ColorCustomizationModalProps> = (
                 className="w-48 mx-auto relative"
                 style={{ aspectRatio: '36 / 53' } as React.CSSProperties}
               >
-                {/* 1. PenlightBase — previewGlow=true → radial-gradient ambient halo (iOS-safe, no filter) */}
-                <div className="absolute inset-0 z-0 pointer-events-none">
-                  <PenlightBase config={tempConfig} showGloss previewGlow showEmptyGlass={!hasInsert} />
-                </div>
-                {/* Overlay layers — inside overflow-hidden so they clip to the rounded frame */}
+                {/* ── 統合 1:1 box ─────────────────────────────────────────────────────
+                    ペンライトに関わるすべてのレイヤーを1つの正方形の箱に収める。
+                ──────────────────────────────────────────────────────────────────── */}
                 <div
-                  className="absolute inset-0 rounded-2xl overflow-hidden"
+                  className="absolute inset-0 pointer-events-none flex items-center justify-center"
                   style={{ containerType: 'inline-size' } as React.CSSProperties}
                 >
-                {/* 2. Insert layer */}
-                <div
-                  className="absolute inset-0 z-10 pointer-events-none"
-                  style={{
-                    clipPath: `circle(${DOME_R}% at 50% ${DOME_Y}%)`,
-                    WebkitClipPath: `circle(${DOME_R}% at 50% ${DOME_Y}%)`,
-                  }}
-                >
-                  {stickers.filter(s => s.category === 'insert' || s.layer === 'insert').map(s => (
+                  <div className="relative" style={{ width: '100%', maxHeight: '100%', aspectRatio: '1 / 1' }}>
+
+                    {/* z-0: PenlightBase（glow mask + penlight body + showEmptyGlass + dome_gloss） */}
+                    <div className="absolute inset-0 z-0 pointer-events-none">
+                      <PenlightBase config={tempConfig} showGloss showEmptyGlass={!hasInsert} />
+                    </div>
+
+                    {/* z-10: insert 中身 */}
+                    <div
+                      className="absolute inset-0 z-10 pointer-events-none"
+                      style={{
+                        clipPath: `circle(${DOME_R}% at ${DOME_CX}% ${DOME_CY}%)`,
+                        WebkitClipPath: `circle(${DOME_R}% at ${DOME_CX}% ${DOME_CY}%)`,
+                      }}
+                    >
+                  {stickers.filter(s => s.category === 'insert' || s.layer === 'insert').map(s => {
+                    const yBox = (s.y + INSERT_OFFSET_Y - PENLIGHT_TOP) * (53 / 36);
+                    return (
                     <div
                       key={s.id}
                       className="absolute"
                       style={{
-                        left: `${s.x}%`, top: `${s.y + INSERT_OFFSET_Y}%`,
-                        width: `${31 * s.scale}%`, aspectRatio: '304 / 260',
+                        left: `${s.x}%`, top: `${yBox}%`,
+                        width: `${32.6 * s.scale}%`, aspectRatio: '304 / 260',
                         transform: `translate(-50%, -50%) rotate(${s.rotation}deg)${s.flipX ? ' scaleX(-1)' : ''}`,
                         zIndex: s.zIndex, opacity: s.opacity ?? 1,
                       }}
                     >
                       {(s.type === '3d-png' || s.type === 'preset') && s.imageUrl && (
                         <img src={s.imageUrl} alt="" className="w-full h-full object-contain"
-                          style={{ filter: s.cssFilter || undefined, clipPath: 'ellipse(44% 54% at 50% 49%)' }} />
+                          style={{ filter: s.cssFilter || undefined }} />
                       )}
                       {s.svgKey === 'insert-oshi-name' && s.text && (
                         <div className="absolute inset-0 flex items-center justify-center">
@@ -146,10 +155,25 @@ export const ColorCustomizationModal: React.FC<ColorCustomizationModalProps> = (
                         </div>
                       )}
                     </div>
-                  ))}
-                </div>
-                {/* 3. Stickers */}
-                <div className="absolute inset-0 z-30 pointer-events-none">
+                    );
+                  })}
+                    </div>{/* end insert layer */}
+
+                    {/* z-[15]: penlight_front（王冠を中身より手前に） */}
+                    <img
+                      src="/assets/hires/penlight_front.png"
+                      alt=""
+                      className="absolute inset-0 z-[15] w-full h-full object-contain pointer-events-none select-none"
+                    />
+
+                  </div>{/* end 1:1 box */}
+                </div>{/* end 統合 1:1 box wrapper */}
+
+                {/* Stickers (canvas level) */}
+                <div
+                  className="absolute inset-0 z-30 pointer-events-none"
+                  style={{ containerType: 'inline-size' } as React.CSSProperties}
+                >
                   {stickers.filter(s => s.category !== 'insert' && s.layer !== 'insert').map(s => {
                     const isHandle = s.category === 'handle' || s.layer === 'handle';
                     const widthPct = (isHandle ? HANDLE_BASE_PCT : STICKER_BASE_PCT) * s.scale;
@@ -186,7 +210,6 @@ export const ColorCustomizationModal: React.FC<ColorCustomizationModalProps> = (
                     );
                   })}
                 </div>
-                </div>{/* end overlay overflow-hidden div */}
               </div>
             );
           })()}

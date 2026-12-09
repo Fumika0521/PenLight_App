@@ -1,14 +1,16 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { StickerItem, PenlightConfig } from '../../types';
-import { PenlightBase, HEAD_SCALE, HEAD_ORIGIN } from '../penlight/PenlightBase';
+import { PenlightBase } from '../penlight/PenlightBase';
 import { myPartFilterStyle } from '../modals/PhotoPartCreatorModal';
 
-// ヘッドスケール後のドーム位置
-// p-2パディング + H≈564pxのとき、スケール後もドーム中心はcanvas33.4%のまま維持される
-// HEAD_ORIGIN は PenlightBase.tsx からインポートして共有
-const DOME_Y = 33.4;  // canvas座標でのドーム中心Y（スケール前後で不変）
-const DOME_R = 13.3;  // glass inner radius in canvas coords
-const INSERT_OFFSET_Y = -4;  // insert縦位置オフセット（%、マイナスで上に移動）
+// 1:1 box座標系（PenlightBase の内部正方形に合わせる）
+// canvas は 36:53、1:1 box の一辺 = canvas 幅 = canvas 高さ × 36/53
+// canvas 上端オフセット = (53-36)/(2×53) × 100 = 16.04%
+const DOME_CX = 49.95; // 1:1 box でのドーム中心X
+const DOME_CY = 26.0;  // 1:1 box でのドーム中心Y
+const DOME_R  = 16.7;  // 1:1 box でのガラス半径（内側）
+const PENLIGHT_TOP = 16.04; // canvas% ペンライト上端オフセット
+const INSERT_OFFSET_Y = -4; // insert縦位置オフセット（canvas%、マイナスで上へ）
 
 const PENLIGHT_BASE_IMAGES: Record<string, string> = {
   classic: '/assets/hires/penlight_empty.png',
@@ -17,13 +19,15 @@ const PENLIGHT_BASE_IMAGES: Record<string, string> = {
   wand:    '/assets/hires/penlight_wand.svg',
 };
 
-// Masks that show only the collar/handle area (below the dome head).
-// Values match PenlightBase.tsx headCutoff/headFade per base type.
-const COLLAR_MASK: Record<string, string> = {
-  classic: 'linear-gradient(to bottom, transparent 0%, transparent 43.8%, black 44.1%)',
-  heart2:  'linear-gradient(to bottom, transparent 0%, transparent 43.8%, black 44.1%)',
-  panel:   'linear-gradient(to bottom, transparent 0%, transparent 45%, black 48%)',
-  wand:    'linear-gradient(to bottom, transparent 0%, transparent 38%, black 42%)',
+// 1:1 box 座標での襟マスク
+// 変換式: (canvas% - PENLIGHT_TOP) × 53/36
+// classic transparent: (43.8 - 16.04) × 53/36 = 40.9%
+//         black:       (44.1 - 16.04) × 53/36 = 41.3%
+const COLLAR_MASK_1TO1: Record<string, string> = {
+  classic: 'linear-gradient(to bottom, transparent 0%, transparent 40.9%, black 41.3%)',
+  heart2:  'linear-gradient(to bottom, transparent 0%, transparent 40.9%, black 41.3%)',
+  panel:   'linear-gradient(to bottom, transparent 0%, transparent 42.6%, black 47.1%)',
+  wand:    'linear-gradient(to bottom, transparent 0%, transparent 32.3%, black 38.2%)',
 };
 
 // 推しの名前フォントサイズ（文字数に応じてドーム内に収まるよう調整）
@@ -90,38 +94,6 @@ export const InteractiveCanvas: React.FC<InteractiveCanvasProps> = ({
 }) => {
   const internalCanvasRef = useRef<HTMLDivElement>(null);
   const containerRef = externalCanvasRef || internalCanvasRef;
-
-  // Measured canvas W/H → compute the same boundary% as PenlightBase does internally
-  const [canvasAspect, setCanvasAspect] = useState<number | null>(null);
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-    const ro = new ResizeObserver(([entry]) => {
-      const { width, height } = entry.contentRect;
-      if (height > 0) setCanvasAspect(width / height);
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  // containerRef is stable (ref object); exhaustive-deps lint warning is intentional here
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // Recompute collar mask when canvas size changes
-  const collarCutoff = (() => {
-    if (canvasAspect !== null) {
-      const topOffset = canvasAspect < 1 ? (1 - canvasAspect) / 2 : 0;
-      const pct = (topOffset + (408 / 1024) * Math.min(canvasAspect, 1)) * 100;
-      return { pct: pct.toFixed(1), fade: (pct + 0.3).toFixed(1), originY: (pct + 0.15).toFixed(2) };
-    }
-    return { pct: '43.8', fade: '44.1', originY: '43.95' }; // fallback until measured
-  })();
-  const classicCollarMask = `linear-gradient(to bottom, transparent 0%, transparent ${collarCutoff.pct}%, black ${collarCutoff.fade}%)`;
-  const dynamicCollarMask: Record<string, string> = {
-    ...COLLAR_MASK,
-    classic: classicCollarMask,
-    heart2:  classicCollarMask,
-  };
-  const dynamicHeadOrigin = `50% ${collarCutoff.originY}%`;
 
   const [zoom, setZoom] = useState<number>(1);
   const [activeDrag, setActiveDrag] = useState<{
@@ -362,155 +334,157 @@ export const InteractiveCanvas: React.FC<InteractiveCanvasProps> = ({
           </div>
         )}
 
-        {/* 1. Base 3D Penlight — z-0: glass dome visual behind everything */}
-        <div className="absolute inset-0 pointer-events-none z-0">
-          <PenlightBase
-            config={config}
-            showGloss={false}
-            showEmptyGlass={!stickers.some(s => s.category === 'insert' || s.layer === 'insert')}
-          />
-        </div>
+        {/* ── 統合 1:1 box ─────────────────────────────────────────────────────
+            ペンライトに関わるすべてのレイヤーを1つの正方形の箱に収める。
+            box 一辺 = canvas 幅 = 1024×1024 ペンライト画像と同じ座標系。
+            個別要素へのスケールは一切かけない。
+        ──────────────────────────────────────────────────────────────────── */}
+        <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
+          <div className="relative" style={{ width: '100%', maxHeight: '100%', aspectRatio: '1 / 1' }}>
 
-        {/* 2. Dome Radial Glow — z-[5]: inside glass, behind insert */}
-        {config.isLightOn && (
-          <div
-            className="absolute inset-0 z-[5] pointer-events-none"
-            style={{
-              clipPath: `circle(${DOME_R}% at 50% ${DOME_Y}%)`,
-              WebkitClipPath: `circle(${DOME_R}% at 50% ${DOME_Y}%)`,
-              background: config.glowColor === '#F4F8FF'
-                ? `radial-gradient(circle at 50% ${DOME_Y}%, rgba(255,255,255,0.6) 0%, rgba(220,235,255,0.25) 60%, transparent 88%)`
-                : `radial-gradient(circle at 50% ${DOME_Y}%, ${config.glowColor}40 0%, ${config.glowColor}18 60%, transparent 88%)`,
-            }}
-          />
-        )}
+            {/* z-0: PenlightBase（glow mask + penlight body + showEmptyGlass） */}
+            <div className="absolute inset-0 z-0 pointer-events-none">
+              <PenlightBase
+                config={config}
+                showGloss={false}
+                showEmptyGlass={!stickers.some(s => s.category === 'insert' || s.layer === 'insert')}
+              />
+            </div>
 
-        {/* 3. Inserts Layer — z-10: above glass dome, below collar overlay */}
-        <div
-          className="absolute inset-0 pointer-events-auto z-10"
-          style={{
-            clipPath: `circle(${DOME_R}% at 50% ${DOME_Y}%)`,
-            WebkitClipPath: `circle(${DOME_R}% at 50% ${DOME_Y}%)`,
-          }}
-        >
-          {stickers
-            .filter((s) => s.category === 'insert' || s.layer === 'insert')
-            .map((sticker) => {
-              const isSelected = sticker.id === selectedId;
-              const wPct = 31 * sticker.scale;
+            {/* z-[5]: ドーム発光グラデーション */}
+            {config.isLightOn && (
+              <div
+                className="absolute inset-0 z-[5] pointer-events-none"
+                style={{
+                  clipPath: `circle(${DOME_R}% at ${DOME_CX}% ${DOME_CY}%)`,
+                  WebkitClipPath: `circle(${DOME_R}% at ${DOME_CX}% ${DOME_CY}%)`,
+                  background: config.glowColor === '#F4F8FF'
+                    ? `radial-gradient(circle at ${DOME_CX}% ${DOME_CY}%, rgba(255,255,255,0.75) 0%, rgba(220,235,255,0.55) 55%, rgba(200,220,255,0.3) 88%, transparent 100%)`
+                    : `radial-gradient(circle at ${DOME_CX}% ${DOME_CY}%, ${config.glowColor}99 0%, ${config.glowColor}80 55%, ${config.glowColor}50 88%, transparent 100%)`,
+                }}
+              />
+            )}
 
-              return (
-                <div
-                  key={sticker.id}
-                  onPointerDown={(e) => handlePointerDown(e, sticker.id, 'move')}
-                  onClick={(e) => e.stopPropagation()}
-                  className={`absolute cursor-move select-none transition-shadow ${
-                    isSelected ? 'z-40' : ''
-                  }`}
-                  style={{
-                    left: `${sticker.x}%`,
-                    top: `${sticker.y + INSERT_OFFSET_Y}%`,
-                    width: `${wPct}%`,
-                    aspectRatio: '304 / 260',
-                    transform: `translate(-50%, -50%) rotate(${sticker.rotation}deg) ${
-                      sticker.flipX ? 'scaleX(-1)' : ''
-                    }`,
-                    zIndex: sticker.zIndex,
-                    opacity: sticker.opacity ?? 1,
-                  }}
-                >
-                  <div className="w-full h-full relative flex items-center justify-center pointer-events-none">
-                    {(sticker.type === '3d-png' || sticker.type === 'preset') && sticker.imageUrl && (
-                      <img
-                        src={sticker.imageUrl}
-                        alt={sticker.svgKey || ''}
-                        className="w-full h-full object-contain pointer-events-none select-none"
-                        style={{
-                          filter: sticker.cssFilter || undefined,
-                          clipPath: 'ellipse(44% 54% at 50% 49%)',
-                        }}
-                      />
-                    )}
-
-                    {/* 推しの名前 — engraved glass text overlay */}
-                    {sticker.svgKey === 'insert-oshi-name' && sticker.text && (
-                      <div className="absolute inset-0 flex items-center justify-center">
-                        <span
-                          className="pointer-events-none select-none"
-                          style={{
-                            fontFamily: '"Zen Maru Gothic", sans-serif',
-                            fontWeight: 800,
-                            fontSize: `${oshiNameFontPx(sticker.text.length)}px`,
-                            color: 'rgba(255, 255, 255, 0.45)',
-                            textShadow: '-1px -1px 0 rgba(255,255,255,0.78), 1.5px 1.5px 2px rgba(100,80,160,0.45)',
-                            letterSpacing: '0.05em',
-                            whiteSpace: 'nowrap',
-                          }}
-                        >
-                          {sticker.text}
-                        </span>
-                      </div>
-                    )}
-
-                    {sticker.type === 'text' && (
-                      <div
-                        className="text-center px-2 py-1 leading-none select-none whitespace-nowrap"
-                        style={{
-                          color: sticker.textColor || '#ff6584',
-                          
-                          fontFamily: sticker.fontFamily || '"Zen Maru Gothic", sans-serif',
-                          fontWeight: 900,
-                          fontSize: `${7.37 * sticker.scale}cqw`,
-                          letterSpacing: '-0.02em',
-                        }}
-                      >
-                        {sticker.text}
-                      </div>
-                    )}
-
-                    {sticker.type === 'photo' && sticker.imageUrl && (
-                      <div className="w-full h-full overflow-hidden rounded-full border-2 border-white shadow-md bg-white">
-                        <img
-                          src={sticker.imageUrl}
-                          alt="oshi stamp"
-                          className="w-full h-full object-cover pointer-events-none"
-                        />
-                      </div>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-        </div>
-
-        {/* 4. Collar Overlay — z-[20]: penlight body image masked to collar/handle area only,
-            covers any insert image that bleeds below the dome circle boundary */}
-        <div className="absolute inset-0 pointer-events-none z-[20]">
-          <img
-            src={PENLIGHT_BASE_IMAGES[config.baseType] || PENLIGHT_BASE_IMAGES.classic}
-            alt=""
-            className="w-full h-full object-contain pointer-events-none select-none"
-            style={{
-              WebkitMaskImage: dynamicCollarMask[config.baseType] || dynamicCollarMask.classic,
-              maskImage: dynamicCollarMask[config.baseType] || dynamicCollarMask.classic,
-            }}
-          />
-        </div>
-
-        {/* 5. Glass Reflection Layer — z-[25]: dome gloss on top of insert */}
-        {config.baseType === 'classic' && (
-          <div className="absolute inset-0 pointer-events-none z-[25]">
-            <img
-              src="/assets/hires/dome_gloss.png"
-              alt="Glass Dome Gloss"
-              className="w-full h-full object-contain pointer-events-none select-none drop-shadow-[0_4px_12px_rgba(255,255,255,0.4)]"
+            {/* z-10: insert 中身 */}
+            <div
+              className="absolute inset-0 pointer-events-auto z-10"
               style={{
-                transform: `scale(${HEAD_SCALE})`,
-                transformOrigin: dynamicHeadOrigin,
+                clipPath: `circle(${DOME_R}% at ${DOME_CX}% ${DOME_CY}%)`,
+                WebkitClipPath: `circle(${DOME_R}% at ${DOME_CX}% ${DOME_CY}%)`,
               }}
-            />
-          </div>
-        )}
+            >
+              {stickers
+                .filter((s) => s.category === 'insert' || s.layer === 'insert')
+                .map((sticker) => {
+                  const isSelected = sticker.id === selectedId;
+                  const wPct = 32.6 * sticker.scale;
+                  const yBox = (sticker.y + INSERT_OFFSET_Y - PENLIGHT_TOP) * (53 / 36);
+
+                  return (
+                    <div
+                      key={sticker.id}
+                      onPointerDown={(e) => handlePointerDown(e, sticker.id, 'move')}
+                      onClick={(e) => e.stopPropagation()}
+                      className={`absolute cursor-move select-none transition-shadow ${
+                        isSelected ? 'z-40' : ''
+                      }`}
+                      style={{
+                        left: `${sticker.x}%`,
+                        top: `${yBox}%`,
+                        width: `${wPct}%`,
+                        aspectRatio: '304 / 260',
+                        transform: `translate(-50%, -50%) rotate(${sticker.rotation}deg) ${
+                          sticker.flipX ? 'scaleX(-1)' : ''
+                        }`,
+                        zIndex: sticker.zIndex,
+                        opacity: sticker.opacity ?? 1,
+                      }}
+                    >
+                      <div className="w-full h-full relative flex items-center justify-center pointer-events-none">
+                        {(sticker.type === '3d-png' || sticker.type === 'preset') && sticker.imageUrl && (
+                          <img
+                            src={sticker.imageUrl}
+                            alt={sticker.svgKey || ''}
+                            className="w-full h-full object-contain pointer-events-none select-none"
+                            style={{ filter: sticker.cssFilter || undefined }}
+                          />
+                        )}
+                        {sticker.svgKey === 'insert-oshi-name' && sticker.text && (
+                          <div className="absolute inset-0 flex items-center justify-center">
+                            <span
+                              className="pointer-events-none select-none"
+                              style={{
+                                fontFamily: '"Zen Maru Gothic", sans-serif',
+                                fontWeight: 800,
+                                fontSize: `${oshiNameFontPx(sticker.text.length)}px`,
+                                color: 'rgba(255, 255, 255, 0.45)',
+                                textShadow: '-1px -1px 0 rgba(255,255,255,0.78), 1.5px 1.5px 2px rgba(100,80,160,0.45)',
+                                letterSpacing: '0.05em',
+                                whiteSpace: 'nowrap',
+                              }}
+                            >
+                              {sticker.text}
+                            </span>
+                          </div>
+                        )}
+                        {sticker.type === 'text' && (
+                          <div
+                            className="text-center px-2 py-1 leading-none select-none whitespace-nowrap"
+                            style={{
+                              color: sticker.textColor || '#ff6584',
+                              fontFamily: sticker.fontFamily || '"Zen Maru Gothic", sans-serif',
+                              fontWeight: 900,
+                              fontSize: `${7.37 * sticker.scale}cqw`,
+                              letterSpacing: '-0.02em',
+                            }}
+                          >
+                            {sticker.text}
+                          </div>
+                        )}
+                        {sticker.type === 'photo' && sticker.imageUrl && (
+                          <div className="w-full h-full overflow-hidden rounded-full border-2 border-white shadow-md bg-white">
+                            <img src={sticker.imageUrl} alt="oshi stamp" className="w-full h-full object-cover pointer-events-none" />
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+            </div>
+
+            {/* z-[15]: penlight_front（王冠を中身より手前に） */}
+            {config.baseType === 'classic' && (
+              <img
+                src="/assets/hires/penlight_front.png"
+                alt=""
+                className="absolute inset-0 z-[15] w-full h-full object-contain pointer-events-none select-none"
+              />
+            )}
+
+            {/* z-[20]: 襟オーバーレイ（1:1 box 座標のマスク） */}
+            <div className="absolute inset-0 pointer-events-none z-[20]">
+              <img
+                src={PENLIGHT_BASE_IMAGES[config.baseType] || PENLIGHT_BASE_IMAGES.classic}
+                alt=""
+                className="w-full h-full object-contain pointer-events-none select-none"
+                style={{
+                  WebkitMaskImage: COLLAR_MASK_1TO1[config.baseType] || COLLAR_MASK_1TO1.classic,
+                  maskImage: COLLAR_MASK_1TO1[config.baseType] || COLLAR_MASK_1TO1.classic,
+                }}
+              />
+            </div>
+
+            {/* z-[25]: dome_gloss（スケールなし、同じ 1:1 box に object-contain） */}
+            {config.baseType === 'classic' && (
+              <img
+                src="/assets/hires/dome_gloss.png"
+                alt="Glass Dome Gloss"
+                className="absolute inset-0 z-[25] w-full h-full object-contain pointer-events-none select-none"
+              />
+            )}
+
+          </div>{/* end 統合 1:1 box */}
+        </div>
 
         {/* 4. Handle Accessories & Stickers Layer (On top of glass reflection) */}
         <div className="absolute inset-0 pointer-events-auto z-30">
@@ -610,7 +584,7 @@ export const InteractiveCanvas: React.FC<InteractiveCanvasProps> = ({
           const isHandle = sticker.category === 'handle' || sticker.layer === 'handle';
 
           const sizeStyle = isInsert
-            ? { width: `${31 * sticker.scale}%`, aspectRatio: '304 / 260' }
+            ? { width: `${32.6 * sticker.scale}%`, aspectRatio: '304 / 260' }
             : { width: `${(isHandle ? 23.16 : 18.95) * sticker.scale}%`, aspectRatio: '1 / 1' };
 
           return (

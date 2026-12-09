@@ -135,7 +135,7 @@ export const CompleteModal: React.FC<CompleteModalProps> = ({
                       style={isInsert ? {
                         left: `${s.x}%`,
                         top: `${s.y - 4}%`,
-                        width: `${31 * s.scale}%`,
+                        width: `${32.6 * s.scale}%`,
                         aspectRatio: '304 / 260',
                         transform: `translate(-50%, -50%) rotate(${s.rotation}deg)${s.flipX ? ' scaleX(-1)' : ''}`,
                         zIndex: s.zIndex,
