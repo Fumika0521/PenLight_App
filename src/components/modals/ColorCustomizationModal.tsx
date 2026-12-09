@@ -1,25 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { PenlightConfig, StickerItem } from '../../types';
-import { PenlightBase } from '../penlight/PenlightBase';
+import { PenlightLayerBox } from '../penlight/PenlightLayerBox';
 import { StickerSVG } from '../stickers/StickerSVG';
 import { myPartFilterStyle } from './PhotoPartCreatorModal';
 import { X, Check, Sparkles, Sun } from 'lucide-react';
 
-const DOME_CX = 49.95;
-const DOME_CY = 26.0;
-const DOME_R  = 16.7;
-const PENLIGHT_TOP = 16.04;
-const INSERT_OFFSET_Y = -4;
 const STICKER_BASE_PCT = 18.95;
 const HANDLE_BASE_PCT  = 23.16;
 const TEXT_FONT_PCT    = 7.37;
-
-
-function oshiNameFontPx(len: number): number {
-  if (len <= 1) return 50; if (len <= 2) return 42; if (len <= 3) return 28;
-  if (len <= 4) return 22; if (len <= 5) return 18; if (len <= 6) return 15;
-  if (len <= 7) return 13; return 11;
-}
 
 interface ColorCustomizationModalProps {
   isOpen: boolean;
@@ -95,85 +83,16 @@ export const ColorCustomizationModal: React.FC<ColorCustomizationModalProps> = (
         <div className="p-4 overflow-y-auto space-y-4">
           {/* Live Mini Preview */}
           {(() => {
-            const hasInsert = stickers.some(s => s.category === 'insert' || s.layer === 'insert');
             return (
               <div
                 className="w-48 mx-auto relative"
-                style={{ aspectRatio: '36 / 53' } as React.CSSProperties}
+                style={{ aspectRatio: '36 / 53', containerType: 'inline-size' } as React.CSSProperties}
               >
-                {/* ── 統合 1:1 box ─────────────────────────────────────────────────────
-                    ペンライトに関わるすべてのレイヤーを1つの正方形の箱に収める。
-                ──────────────────────────────────────────────────────────────────── */}
-                <div
-                  className="absolute inset-0 pointer-events-none flex items-center justify-center"
-                  style={{ containerType: 'inline-size' } as React.CSSProperties}
-                >
-                  <div className="relative" style={{ width: '100%', maxHeight: '100%', aspectRatio: '1 / 1' }}>
+                {/* 全ペンライトレイヤー（PenlightLayerBox） */}
+                <PenlightLayerBox config={tempConfig} stickers={stickers} />
 
-                    {/* z-0: PenlightBase（glow mask + penlight body + showEmptyGlass + dome_gloss） */}
-                    <div className="absolute inset-0 z-0 pointer-events-none">
-                      <PenlightBase config={tempConfig} showGloss showEmptyGlass={!hasInsert} />
-                    </div>
-
-                    {/* z-10: insert 中身 */}
-                    <div
-                      className="absolute inset-0 z-10 pointer-events-none"
-                      style={{
-                        clipPath: `circle(${DOME_R}% at ${DOME_CX}% ${DOME_CY}%)`,
-                        WebkitClipPath: `circle(${DOME_R}% at ${DOME_CX}% ${DOME_CY}%)`,
-                      }}
-                    >
-                  {stickers.filter(s => s.category === 'insert' || s.layer === 'insert').map(s => {
-                    const yBox = (s.y + INSERT_OFFSET_Y - PENLIGHT_TOP) * (53 / 36);
-                    return (
-                    <div
-                      key={s.id}
-                      className="absolute"
-                      style={{
-                        left: `${s.x}%`, top: `${yBox}%`,
-                        width: `${32.6 * s.scale}%`, aspectRatio: '304 / 260',
-                        transform: `translate(-50%, -50%) rotate(${s.rotation}deg)${s.flipX ? ' scaleX(-1)' : ''}`,
-                        zIndex: s.zIndex, opacity: s.opacity ?? 1,
-                      }}
-                    >
-                      {(s.type === '3d-png' || s.type === 'preset') && s.imageUrl && (
-                        <img src={s.imageUrl} alt="" className="w-full h-full object-contain"
-                          style={{ filter: s.cssFilter || undefined }} />
-                      )}
-                      {s.svgKey === 'insert-oshi-name' && s.text && (
-                        <div className="absolute inset-0 flex items-center justify-center">
-                          <span style={{ fontFamily: '"Zen Maru Gothic", sans-serif', fontWeight: 800,
-                            fontSize: `${oshiNameFontPx(s.text.length) / 380 * 100}cqw`,
-                            color: 'rgba(255,255,255,0.45)',
-                            textShadow: '-1px -1px 0 rgba(255,255,255,0.78), 1.5px 1.5px 2px rgba(100,80,160,0.45)',
-                            letterSpacing: '0.05em', whiteSpace: 'nowrap' }}>{s.text}</span>
-                        </div>
-                      )}
-                      {s.type === 'photo' && s.imageUrl && (
-                        <div className="w-full h-full overflow-hidden rounded-full border-2 border-white bg-white">
-                          <img src={s.imageUrl} alt="" className="w-full h-full object-cover" />
-                        </div>
-                      )}
-                    </div>
-                    );
-                  })}
-                    </div>{/* end insert layer */}
-
-                    {/* z-[15]: penlight_front（王冠を中身より手前に） */}
-                    <img
-                      src="/assets/hires/penlight_front.png"
-                      alt=""
-                      className="absolute inset-0 z-[15] w-full h-full object-contain pointer-events-none select-none"
-                    />
-
-                  </div>{/* end 1:1 box */}
-                </div>{/* end 統合 1:1 box wrapper */}
-
-                {/* Stickers (canvas level) */}
-                <div
-                  className="absolute inset-0 z-30 pointer-events-none"
-                  style={{ containerType: 'inline-size' } as React.CSSProperties}
-                >
+                {/* 通常ステッカー（キャンバスレベル z-30） */}
+                <div className="absolute inset-0 z-30 pointer-events-none">
                   {stickers.filter(s => s.category !== 'insert' && s.layer !== 'insert').map(s => {
                     const isHandle = s.category === 'handle' || s.layer === 'handle';
                     const widthPct = (isHandle ? HANDLE_BASE_PCT : STICKER_BASE_PCT) * s.scale;

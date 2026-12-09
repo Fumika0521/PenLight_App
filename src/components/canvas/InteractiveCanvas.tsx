@@ -1,46 +1,12 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { StickerItem, PenlightConfig } from '../../types';
-import { PenlightBase } from '../penlight/PenlightBase';
 import { myPartFilterStyle } from '../modals/PhotoPartCreatorModal';
-
-// 1:1 box座標系（PenlightBase の内部正方形に合わせる）
-// canvas は 36:53、1:1 box の一辺 = canvas 幅 = canvas 高さ × 36/53
-// canvas 上端オフセット = (53-36)/(2×53) × 100 = 16.04%
-const DOME_CX = 49.95; // 1:1 box でのドーム中心X
-const DOME_CY = 26.0;  // 1:1 box でのドーム中心Y
-const DOME_R  = 16.7;  // 1:1 box でのガラス半径（内側）
-const PENLIGHT_TOP = 16.04; // canvas% ペンライト上端オフセット
-const INSERT_OFFSET_Y = -4; // insert縦位置オフセット（canvas%、マイナスで上へ）
-
-const PENLIGHT_BASE_IMAGES: Record<string, string> = {
-  classic: '/assets/hires/penlight_empty.png',
-  heart2:  '/assets/hires/penlight_heart2_realistic.png',
-  panel:   '/assets/hires/penlight_panel_realistic.png',
-  wand:    '/assets/hires/penlight_wand.svg',
-};
-
-// 1:1 box 座標での襟マスク
-// 変換式: (canvas% - PENLIGHT_TOP) × 53/36
-// classic transparent: (43.8 - 16.04) × 53/36 = 40.9%
-//         black:       (44.1 - 16.04) × 53/36 = 41.3%
-const COLLAR_MASK_1TO1: Record<string, string> = {
-  classic: 'linear-gradient(to bottom, transparent 0%, transparent 40.9%, black 41.3%)',
-  heart2:  'linear-gradient(to bottom, transparent 0%, transparent 40.9%, black 41.3%)',
-  panel:   'linear-gradient(to bottom, transparent 0%, transparent 42.6%, black 47.1%)',
-  wand:    'linear-gradient(to bottom, transparent 0%, transparent 32.3%, black 38.2%)',
-};
-
-// 推しの名前フォントサイズ（文字数に応じてドーム内に収まるよう調整）
-function oshiNameFontPx(len: number): number {
-  if (len <= 1) return 50;
-  if (len <= 2) return 42;
-  if (len <= 3) return 28;
-  if (len <= 4) return 22;
-  if (len <= 5) return 18;
-  if (len <= 6) return 15;
-  if (len <= 7) return 13;
-  return 11;
-}
+import {
+  PenlightLayerBox,
+  PENLIGHT_TOP,
+  INSERT_OFFSET_Y,
+  oshiNameFontPx,
+} from '../penlight/PenlightLayerBox';
 import { StickerSVG } from '../stickers/StickerSVG';
 import { 
   RotateCw, 
@@ -334,52 +300,18 @@ export const InteractiveCanvas: React.FC<InteractiveCanvasProps> = ({
           </div>
         )}
 
-        {/* ── 統合 1:1 box ─────────────────────────────────────────────────────
-            ペンライトに関わるすべてのレイヤーを1つの正方形の箱に収める。
-            box 一辺 = canvas 幅 = 1024×1024 ペンライト画像と同じ座標系。
-            個別要素へのスケールは一切かけない。
-        ──────────────────────────────────────────────────────────────────── */}
-        <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
-          <div className="relative" style={{ width: '100%', maxHeight: '100%', aspectRatio: '1 / 1' }}>
-
-            {/* z-0: PenlightBase（glow mask + penlight body + showEmptyGlass） */}
-            <div className="absolute inset-0 z-0 pointer-events-none">
-              <PenlightBase
-                config={config}
-                showGloss={false}
-                showEmptyGlass={!stickers.some(s => s.category === 'insert' || s.layer === 'insert')}
-              />
-            </div>
-
-            {/* z-[5]: ドーム発光グラデーション */}
-            {config.isLightOn && (
-              <div
-                className="absolute inset-0 z-[5] pointer-events-none"
-                style={{
-                  clipPath: `circle(${DOME_R}% at ${DOME_CX}% ${DOME_CY}%)`,
-                  WebkitClipPath: `circle(${DOME_R}% at ${DOME_CX}% ${DOME_CY}%)`,
-                  background: config.glowColor === '#F4F8FF'
-                    ? `radial-gradient(circle at ${DOME_CX}% ${DOME_CY}%, rgba(255,255,255,0.75) 0%, rgba(220,235,255,0.55) 55%, rgba(200,220,255,0.3) 88%, transparent 100%)`
-                    : `radial-gradient(circle at ${DOME_CX}% ${DOME_CY}%, ${config.glowColor}99 0%, ${config.glowColor}80 55%, ${config.glowColor}50 88%, transparent 100%)`,
-                }}
-              />
-            )}
-
-            {/* z-10: insert 中身 */}
-            <div
-              className="absolute inset-0 pointer-events-auto z-10"
-              style={{
-                clipPath: `circle(${DOME_R}% at ${DOME_CX}% ${DOME_CY}%)`,
-                WebkitClipPath: `circle(${DOME_R}% at ${DOME_CX}% ${DOME_CY}%)`,
-              }}
-            >
+        {/* ── 統合 1:1 box（PenlightLayerBox） ────────────────────────────── */}
+        <PenlightLayerBox
+          config={config}
+          interactiveInsert
+          insertOverlay={
+            <>
               {stickers
                 .filter((s) => s.category === 'insert' || s.layer === 'insert')
                 .map((sticker) => {
                   const isSelected = sticker.id === selectedId;
                   const wPct = 32.6 * sticker.scale;
                   const yBox = (sticker.y + INSERT_OFFSET_Y - PENLIGHT_TOP) * (53 / 36);
-
                   return (
                     <div
                       key={sticker.id}
@@ -450,41 +382,9 @@ export const InteractiveCanvas: React.FC<InteractiveCanvasProps> = ({
                     </div>
                   );
                 })}
-            </div>
-
-            {/* z-[15]: penlight_front（王冠を中身より手前に） */}
-            {config.baseType === 'classic' && (
-              <img
-                src="/assets/hires/penlight_front.png"
-                alt=""
-                className="absolute inset-0 z-[15] w-full h-full object-contain pointer-events-none select-none"
-              />
-            )}
-
-            {/* z-[20]: 襟オーバーレイ（1:1 box 座標のマスク） */}
-            <div className="absolute inset-0 pointer-events-none z-[20]">
-              <img
-                src={PENLIGHT_BASE_IMAGES[config.baseType] || PENLIGHT_BASE_IMAGES.classic}
-                alt=""
-                className="w-full h-full object-contain pointer-events-none select-none"
-                style={{
-                  WebkitMaskImage: COLLAR_MASK_1TO1[config.baseType] || COLLAR_MASK_1TO1.classic,
-                  maskImage: COLLAR_MASK_1TO1[config.baseType] || COLLAR_MASK_1TO1.classic,
-                }}
-              />
-            </div>
-
-            {/* z-[25]: dome_gloss（スケールなし、同じ 1:1 box に object-contain） */}
-            {config.baseType === 'classic' && (
-              <img
-                src="/assets/hires/dome_gloss.png"
-                alt="Glass Dome Gloss"
-                className="absolute inset-0 z-[25] w-full h-full object-contain pointer-events-none select-none"
-              />
-            )}
-
-          </div>{/* end 統合 1:1 box */}
-        </div>
+            </>
+          }
+        />
 
         {/* 4. Handle Accessories & Stickers Layer (On top of glass reflection) */}
         <div className="absolute inset-0 pointer-events-auto z-30">

@@ -113,24 +113,6 @@ export const PenlightBase: React.FC<PenlightBaseProps> = ({
           </div>
         )}
 
-        {/* ── Dome glow overlay (empty glass mode) ─────────────────────── */}
-        {baseType === 'classic' && showEmptyGlass && (
-          <div
-            className="absolute z-[21] pointer-events-none"
-            style={{
-              top: DOME_TOP,
-              left: '50%',
-              width: DOME_W,
-              aspectRatio: '1 / 1',
-              borderRadius: '50%',
-              transform: 'translate(-50%, -50%)',
-              background: glowColor === '#F4F8FF'
-                ? 'radial-gradient(circle closest-side at 50% 50%, rgba(255,255,255,0.7) 0%, rgba(220,235,255,0.4) 55%, transparent 100%)'
-                : `radial-gradient(circle closest-side at 50% 50%, ${glowColor}70 0%, ${glowColor}40 55%, transparent 100%)`,
-            }}
-          />
-        )}
-
         {/* ── Empty glass insert (moon-star design) ────────────────────── */}
         {baseType === 'classic' && showEmptyGlass && (
           <div

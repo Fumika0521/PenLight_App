@@ -51,7 +51,10 @@ case "$answer" in
   [yY]*)
     python3 "$REPO_ROOT/scripts/remove_floor_fixed.py" --apply
     echo ""
-    echo "Done! penlight_empty.png を更新しました。"
+    echo "penlight_front.png を再生成..."
+    python3 "$REPO_ROOT/scripts/make_penlight_front.py"
+    echo ""
+    echo "Done! penlight_empty.png と penlight_front.png を更新しました。"
     echo "次のコマンドでビルド & iOSに同期:"
     echo "  npm run build && npx cap sync ios"
     ;;

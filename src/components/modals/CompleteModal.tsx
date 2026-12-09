@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { PenlightConfig, StickerItem } from '../../types';
-import { PenlightBase } from '../penlight/PenlightBase';
+import { PenlightLayerBox } from '../penlight/PenlightLayerBox';
 import { StickerSVG } from '../stickers/StickerSVG';
 import { Download, Share2, Sparkles, X, Check } from 'lucide-react';
 import confetti from 'canvas-confetti';
@@ -29,7 +29,6 @@ export const CompleteModal: React.FC<CompleteModalProps> = ({
 
   const handleSave = () => {
     onExportImage();
-    onSaveToGallery?.();
     setIsSaved(true);
     setTimeout(() => setIsSaved(false), 2500);
   };
@@ -116,69 +115,51 @@ export const CompleteModal: React.FC<CompleteModalProps> = ({
               <span className="absolute text-pink-300  text-xs  animate-sparkle" style={{ top: '68%', right: '6%', animationDelay: '0.9s' }}>✧</span>
             </div>
 
-            {/* Base Penlight */}
+            {/* Penlight — PenlightLayerBox が glow・insert・gloss すべてを担当 */}
             <div className="relative w-[200px] h-[310px] pointer-events-none select-none">
-              <div className="absolute inset-0">
-                <PenlightBase config={{ ...config, isLightOn: true }} />
-              </div>
+              <PenlightLayerBox
+                config={{ ...config, isLightOn: true }}
+                stickers={stickers.filter(s => s.layer === 'insert' || s.category === 'insert')}
+              />
 
-              {/* Stickers */}
-              <div className="absolute inset-0">
-                {stickers.map((s) => {
-                  const isInsert = s.layer === 'insert' || s.category === 'insert';
-                  const baseSize = 54;
-                  const itemSize = baseSize * s.scale;
+              {/* 非 insert ステッカー */}
+              <div className="absolute inset-0 z-30">
+                {stickers.filter(s => s.layer !== 'insert' && s.category !== 'insert').map((s) => {
+                  const itemSize = 54 * s.scale;
                   return (
                     <div
                       key={`comp-${s.id}`}
                       className="absolute"
-                      style={isInsert ? {
-                        left: `${s.x}%`,
-                        top: `${s.y - 4}%`,
-                        width: `${32.6 * s.scale}%`,
-                        aspectRatio: '304 / 260',
-                        transform: `translate(-50%, -50%) rotate(${s.rotation}deg)${s.flipX ? ' scaleX(-1)' : ''}`,
-                        zIndex: s.zIndex,
-                        opacity: s.opacity ?? 1,
-                      } : {
+                      style={{
                         left: `${s.x}%`,
                         top: `${s.y}%`,
                         width: `${itemSize}px`,
                         height: `${itemSize}px`,
-                        transform: `translate(-50%, -50%) rotate(${s.rotation}deg) ${
-                          s.flipX ? 'scaleX(-1)' : ''
-                        }`,
+                        transform: `translate(-50%, -50%) rotate(${s.rotation}deg)${s.flipX ? ' scaleX(-1)' : ''}`,
                         zIndex: s.zIndex,
                         opacity: s.opacity ?? 1,
                       }}
                     >
-                      {isInsert && s.imageUrl && (
+                      {s.type === '3d-png' && s.imageUrl && (
                         <img src={s.imageUrl} alt="" className="w-full h-full object-contain pointer-events-none select-none" style={{ filter: s.cssFilter }} />
                       )}
-                      {!isInsert && s.type === '3d-png' && s.imageUrl && (
-                        <img src={s.imageUrl} alt="" className="w-full h-full object-contain pointer-events-none select-none" style={{ filter: s.cssFilter }} />
-                      )}
-                      {!isInsert && s.type === 'preset' && s.svgKey && (
+                      {s.type === 'preset' && s.svgKey && (
                         <StickerSVG svgKey={s.svgKey} customColor={s.color} className="w-full h-full" />
                       )}
-                      {!isInsert && s.type === 'text' && (
+                      {s.type === 'text' && (
                         <div
                           className="text-center font-bold px-1 py-0.5 leading-none whitespace-nowrap"
                           style={{
                             color: s.textColor || '#ff6584',
-                            textShadow: `0 2px 4px rgba(255, 101, 132, 0.3)`,
+                            textShadow: '0 2px 4px rgba(255,101,132,0.3)',
                             fontSize: `${15 * s.scale}px`,
                           }}
                         >
                           {s.text}
                         </div>
                       )}
-                      {!isInsert && s.type === 'photo' && s.imageUrl && (
-                        <div
-                          className={`w-full h-full overflow-hidden border border-white shadow-xs bg-white ${
-                            s.imageShape === 'circle' ? 'rounded-full' : 'rounded-lg'
-                          }`}
-                        >
+                      {s.type === 'photo' && s.imageUrl && (
+                        <div className={`w-full h-full overflow-hidden border border-white shadow-xs bg-white ${s.imageShape === 'circle' ? 'rounded-full' : 'rounded-lg'}`}>
                           <img src={s.imageUrl} alt="" className="w-full h-full object-cover" />
                         </div>
                       )}

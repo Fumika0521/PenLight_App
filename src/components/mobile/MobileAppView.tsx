@@ -8,7 +8,7 @@ import {
 } from '../../types';
 import { PhotoPartCreatorModal } from '../modals/PhotoPartCreatorModal';
 import { PhotoStickerModal } from '../modals/PhotoStickerModal';
-import { PenlightBase } from '../penlight/PenlightBase';
+import { PenlightLayerBox } from '../penlight/PenlightLayerBox';
 import { INSERT_DEFAULTS } from '../../lib/insertDefaults';
 import { MENU_COLORS, menuActiveBg, PHONE_BG_GRADIENT, APP_BG_CLASS } from '../../lib/uiConstants';
 import { InteractiveCanvas } from '../canvas/InteractiveCanvas';
@@ -61,6 +61,20 @@ interface MobileAppViewProps {
   onDeleteMyPart: (id: string) => void;
   nativeMode?: boolean;
 }
+
+// ホーム画面用の固定デフォルト設定（ユーザーのカスタマイズに関係なく常に同じ見た目）
+const HOME_CONFIG = {
+  baseType: 'classic' as const,
+  domeColor: '#bae6fd',
+  domeOpacity: 0.5,
+  glowColor: '#ff6584',
+  glowIntensity: 0.85,
+  isLightOn: true,
+  glowMode: 'solid' as const,
+  strapColor: '#ffd1dc',
+  ringColor: '#cbd5e1',
+  insidePhotoUrl: null,
+};
 
 export const MobileAppView: React.FC<MobileAppViewProps> = ({
   config,
@@ -165,9 +179,9 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
         )}
 
         {/* Hero — flex column: logo on top, penlight below, same bg = no split */}
-        <div className="flex-1 flex flex-col">
-          {/* Logo text as normal flex item — stays above penlight */}
-          <div className="text-center pt-5 shrink-0">
+        <div className="flex-1 min-h-0 flex flex-col">
+          {/* Logo text — z-10 でペンライトの光より手前に表示 */}
+          <div className="text-center pt-5 shrink-0 relative z-10">
             <h1 className="font-cursive text-6xl text-transparent bg-clip-text bg-gradient-to-r from-pink-400 via-rose-400 to-blue-400 font-bold pb-2">
               Light Deco ♡
             </h1>
@@ -175,9 +189,10 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
               ペンライトデコアプリ
             </p>
           </div>
-          {/* Penlight — slight negative margin so dome glow softly bleeds into text area */}
-          <div className="flex-1 relative flex items-center justify-center" style={{ marginTop: '22px' }}>
-          <div className="relative w-full h-full flex items-center justify-center">
+          {/* Penlight — flex-1 min-h-0 で残りの高さに収まる、overflow visible で光を外に出す */}
+          <div className="flex-1 min-h-0 flex items-center justify-center" style={{ marginTop: '22px', overflow: 'visible' }}>
+          {/* sparkles はペンライトの1:1 boxに相対配置 */}
+          <div className="relative flex items-center justify-center" style={{ height: '100%', maxWidth: '100%', aspectRatio: '1 / 1' }}>
             {/* Scattered sparkles around penlight */}
             <span className="absolute text-yellow-300 text-2xl animate-sparkle pointer-events-none select-none" style={{ top: '8%',  left: '18%', animationDelay: '0s' }}>✦</span>
             <span className="absolute text-pink-400  text-sm  animate-float   pointer-events-none select-none" style={{ top: '14%', left: '8%',  animationDelay: '0.7s' }}>✧</span>
@@ -196,15 +211,32 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
             <span className="absolute text-yellow-400 text-sm animate-sparkle pointer-events-none select-none" style={{ top: '79%', right: '11%', animationDelay: '0.8s' }}>✨</span>
             <span className="absolute text-pink-300  text-xl  animate-float   pointer-events-none select-none" style={{ top: '91%', right: '22%', animationDelay: '0.5s' }}>✦</span>
 
-            <div className="relative w-full h-full pointer-events-none">
-              <PenlightBase config={config} showEmptyGlass showGloss containerAspect={400 / 508} />
-            </div>
+            {/* squareFrame: 1:1 自己完結フレームで高さいっぱいに表示
+                作業画面のクリアガラス選択と同じ props を渡す。
+                stickers に insert sticker を渡すことで hasInsert=true になり、
+                PenlightLayerBox の z-10（発光より上）に正しく描画される。 */}
+            <PenlightLayerBox
+              config={HOME_CONFIG}
+              squareFrame
+              stickers={[{
+                id: 'home-clear-glass',
+                name: 'クリアガラス',
+                category: 'insert',
+                layer: 'insert',
+                ...INSERT_DEFAULTS,
+                type: '3d-png',
+                imageUrl: '/assets/stickers/insert_empty_glass.png',
+                svgKey: 'insert-oshi-name',
+                zIndex: 1,
+                flipX: false,
+              }]}
+            />
           </div>
           </div>
         </div>
 
-        {/* CTA Buttons */}
-        <div className="px-6 space-y-2.5 pb-4">
+        {/* CTA Buttons — z-10 でペンライトの光より手前に表示 */}
+        <div className="px-6 space-y-2.5 pb-4 relative z-10">
           <button
             onClick={() => { onNewDeco(); setSelectedInsert(null); setCurrentScreen('select-base'); }}
             className="w-full py-4 bg-gradient-to-r from-pink-400 via-rose-400 to-pink-500 hover:from-pink-500 hover:to-rose-600 text-white font-extrabold text-base rounded-full shadow-cute hover:shadow-cute-lg transition-all active:scale-98 shimmer-btn"
@@ -469,7 +501,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
         {/* Right: Complete */}
         <div className="flex items-center gap-2">
           <button
-            onClick={() => setIsCompleteOpen(true)}
+            onClick={() => { onSaveCompleteDesign?.(); setIsCompleteOpen(true); }}
             className="px-7 py-3 bg-gradient-to-r from-pink-400 via-rose-400 to-pink-500 hover:from-pink-500 hover:to-rose-600 text-white font-extrabold text-base rounded-full shadow-xs active:scale-95 transition-all"
           >
             完成
@@ -479,7 +511,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
 
       {/* Center Interactive Canvas — tap to close open panel */}
       <div
-        className="flex-1 relative overflow-hidden flex items-center justify-center px-1 py-5 min-h-0"
+        className="flex-1 relative overflow-hidden flex items-center justify-center px-1 py-2 min-h-0"
         onClick={() => setActivePanel(null)}
       >
         <InteractiveCanvas
