@@ -51,7 +51,7 @@ interface FadeOutGlowProps {
 
 /**
  * Original mode only: fades the previous drop-shadow glow out over 250 ms (opacity only).
- * filter value is FIXED — prevents the iOS WebKit rectangular flash.
+ * filter + WebkitMaskImage are on the SAME element — avoids iOS WebKit rectangular artifact.
  */
 const FadeOutGlow: React.FC<FadeOutGlowProps> = React.memo(
   ({ glowFilter, headTransform, headOrigin, headMask, imageSrc }) => {
@@ -67,14 +67,14 @@ const FadeOutGlow: React.FC<FadeOutGlowProps> = React.memo(
           transform: headTransform,
           transformOrigin: headOrigin,
           filter: glowFilter,
+          WebkitMaskImage: headMask,
+          maskImage: headMask,
           opacity,
           transition: 'opacity 0.25s ease',
           willChange: 'opacity',
         }}
       >
-        <div className="w-full h-full" style={{ WebkitMaskImage: headMask, maskImage: headMask }}>
-          <img src={imageSrc} alt="" className="w-full h-full object-contain pointer-events-none" />
-        </div>
+        <img src={imageSrc} alt="" className="w-full h-full object-contain pointer-events-none" />
       </div>
     );
   }
@@ -278,6 +278,8 @@ export const PenlightBase: React.FC<PenlightBaseProps> = ({
             background: glowColor === '#F4F8FF'
               ? `radial-gradient(circle 80cqw at 50% ${previewDomeCenterY.toFixed(1)}%, rgba(220,235,255,0.2) 0%, rgba(200,220,255,0.08) 55%, transparent 90%)`
               : `radial-gradient(circle 80cqw at 50% ${previewDomeCenterY.toFixed(1)}%, ${glowColor}14 0%, ${glowColor}18 20%, ${glowColor}10 45%, ${glowColor}08 65%, ${glowColor}02 82%, transparent 100%)`,
+            WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, black 18%)',
+            maskImage: 'linear-gradient(to bottom, transparent 0%, black 18%)',
           }}
         />
       )}
@@ -312,6 +314,7 @@ export const PenlightBase: React.FC<PenlightBaseProps> = ({
 
       {/* ------------------------------------------------------------------ */}
       {/* 2. Head glow (original mode only — large drop-shadow)               */}
+      {/* filter + WebkitMaskImage on SAME element → no iOS WebKit rect bug  */}
       {/* ------------------------------------------------------------------ */}
       {isLightOn && !previewGlow && (
         <div
@@ -320,12 +323,12 @@ export const PenlightBase: React.FC<PenlightBaseProps> = ({
             transform: headTransform,
             transformOrigin: headOrigin,
             filter: makeGlowFilter(glowColor),
+            WebkitMaskImage: headMask,
+            maskImage: headMask,
             willChange: 'opacity',
           }}
         >
-          <div className="w-full h-full" style={{ WebkitMaskImage: headMask, maskImage: headMask }}>
-            <img src={imageSrc} alt="" className="w-full h-full object-contain pointer-events-none" />
-          </div>
+          <img src={imageSrc} alt="" className="w-full h-full object-contain pointer-events-none" />
         </div>
       )}
 
