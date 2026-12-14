@@ -348,6 +348,22 @@ export const STICKER_CATALOG: StickerDef[] = [
     defaultScale: 0.34,
   },
   {
+    key: 'rhinestone-white',
+    name: 'ストーン（白②）',
+    category: 'rhinestone',
+    is3d: true,
+    imagePath: '/assets/stickers/rhinestone_white.png',
+    defaultScale: 0.34,
+  },
+  {
+    key: 'rhinestone-yellow',
+    name: 'ストーン（黄）',
+    category: 'rhinestone',
+    is3d: true,
+    imagePath: '/assets/stickers/rhinestone_yellow.png',
+    defaultScale: 0.34,
+  },
+  {
     key: 'crown-gold-3d',
     name: 'プリンセスティアラクラウン',
     category: 'charm',

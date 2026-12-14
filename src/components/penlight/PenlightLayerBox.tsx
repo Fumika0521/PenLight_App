@@ -83,6 +83,8 @@ interface PenlightLayerBoxProps {
    * false（デフォルト）のときは absolute inset-0 でコンテナを満たす。
    */
   squareFrame?: boolean;
+  /** ホーム画面専用: ドームに光の帯が横切るアニメーションを表示する */
+  showDomeSweep?: boolean;
 }
 
 /**
@@ -102,6 +104,7 @@ export const PenlightLayerBox: React.FC<PenlightLayerBoxProps> = ({
   insertOverlay,
   interactiveInsert = false,
   squareFrame = false,
+  showDomeSweep = false,
 }) => {
   const insertStickers = stickers.filter(s => s.category === 'insert' || s.layer === 'insert');
   const hasInsert = insertOverlay != null || insertStickers.length > 0;
@@ -236,6 +239,40 @@ export const PenlightLayerBox: React.FC<PenlightLayerBoxProps> = ({
             alt="Glass Dome Gloss"
             className="absolute inset-0 z-[25] w-full h-full object-contain pointer-events-none select-none"
           />
+        )}
+
+        {/* z-[26]: ドーム光帯スイープ（ホーム画面専用）
+            penlight_empty.png 1024×1024 基準:
+              ドーム中心 (511.5, 267) → x=50%, y=26.1%
+              ドーム半径 180px       → 17.6% → 直径 35.2%
+            overflow:hidden + border-radius:50% でドーム円内にクリップ。
+            filter/drop-shadow 不使用（iOS WebKit の矩形グロー防止）。       */}
+        {showDomeSweep && config.baseType === 'classic' && (
+          <div
+            className="absolute z-[26] overflow-hidden pointer-events-none select-none"
+            style={{
+              left: '50%',
+              top: '26.1%',
+              width: '35.2%',
+              aspectRatio: '1 / 1',
+              borderRadius: '50%',
+              transform: 'translate(-50%, -50%)',
+            }}
+          >
+            <div
+              className="absolute motion-safe:animate-dome-sweep"
+              style={{
+                left: '155%',       /* motion-reduce 時はここに留まり非表示 */
+                top: '-25%',
+                width: '50%',
+                height: '150%',
+                transform: 'rotate(25deg)',
+                transformOrigin: 'center center',
+                background: 'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.75) 50%, transparent 100%)',
+                animationDelay: '1.5s',
+              }}
+            />
+          </div>
         )}
 
       </div>

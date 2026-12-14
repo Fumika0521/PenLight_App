@@ -38,6 +38,7 @@ interface MobileAppViewProps {
   selectedId: string | null;
   onSelectSticker: (id: string | null) => void;
   onUpdateSticker: (id: string, updates: Partial<StickerItem>) => void;
+  onCommitSticker?: () => void;
   onDeleteSticker: (id: string) => void;
   onDuplicateSticker: (id: string) => void;
   onBringForward: (id: string) => void;
@@ -82,6 +83,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
   selectedId,
   onSelectSticker,
   onUpdateSticker,
+  onCommitSticker,
   onDeleteSticker,
   onDuplicateSticker,
   onBringForward,
@@ -190,8 +192,14 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
         {/* Hero — flex column: logo on top, penlight below, same bg = no split */}
         <div className="flex-1 min-h-0 flex flex-col">
           {/* Logo text — z-10 でペンライトの光より手前に表示 */}
-          <div className="text-center pt-9 shrink-0 relative z-10">
-            <h1 className="font-cursive text-6xl text-transparent bg-clip-text bg-gradient-to-r from-pink-400 via-rose-400 to-blue-400 font-bold pb-2">
+          <div
+            className="text-center shrink-0 relative z-10"
+            style={{ paddingTop: nativeMode ? '7dvh' : '4rem' }}
+          >
+            <h1
+              className="font-cursive text-transparent bg-clip-text bg-gradient-to-r from-pink-400 via-rose-400 to-blue-400 font-bold pb-2"
+              style={{ fontSize: nativeMode ? 'clamp(3.4rem, 15vw, 3.75rem)' : '3.75rem' }}
+            >
               Light Deco ♡
             </h1>
             <p className="text-base text-pink-400 font-bold mt-0.5" style={{ letterSpacing: '0.15em', marginRight: '-0.15em' }}>
@@ -199,7 +207,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
             </p>
           </div>
           {/* Penlight — flex-1 min-h-0 で残りの高さに収まる、overflow visible で光を外に出す */}
-          <div className="flex-1 min-h-0 flex items-center justify-center" style={{ marginTop: '22px', overflow: 'visible' }}>
+          <div className="flex-1 min-h-0 flex items-center justify-center" style={{ marginTop: nativeMode ? '2dvh' : '22px', overflow: 'visible' }}>
           {/* sparkles はペンライトの1:1 boxに相対配置 */}
           <div className="relative flex items-center justify-center" style={{ height: '100%', maxWidth: '100%', aspectRatio: '1 / 1' }}>
             {/* Scattered sparkles around penlight */}
@@ -227,6 +235,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
             <PenlightLayerBox
               config={HOME_CONFIG}
               squareFrame
+              showDomeSweep
               stickers={[{
                 id: 'home-clear-glass',
                 name: 'クリアガラス',
@@ -245,10 +254,13 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
         </div>
 
         {/* CTA Buttons — z-10 でペンライトの光より手前に表示 */}
-        <div className="px-6 space-y-2.5 pb-4 relative z-10">
+        <div
+          className="px-6 space-y-2.5 relative z-10"
+          style={{ paddingBottom: nativeMode ? 'max(calc(env(safe-area-inset-bottom) + 24px), 40px)' : '2.5rem' }}
+        >
           <button
             onClick={() => { onNewDeco(); setSelectedInsert(null); setCurrentScreen('select-base'); }}
-            className="w-full py-4 bg-gradient-to-r from-pink-400 via-rose-400 to-pink-500 hover:from-pink-500 hover:to-rose-600 text-white font-extrabold text-base rounded-full shadow-cute hover:shadow-cute-lg transition-all active:scale-98 shimmer-btn"
+            className="w-full py-4 bg-gradient-to-r from-pink-400 via-rose-400 to-pink-500 hover:from-pink-500 hover:to-rose-600 text-white font-extrabold text-base rounded-full shadow-cute hover:shadow-cute-lg transition-all active:scale-98"
           >
             新しくデコる
           </button>
@@ -260,33 +272,6 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
           </button>
         </div>
 
-        {/* Bottom Tab Bar (Home, MyPage) */}
-        {/* paddingTop = safe-area-bottom so icons are centered in the full space (bar + home bar region) */}
-        <div
-          className="bg-white/90 backdrop-blur-md border-t border-pink-100 flex items-center justify-around px-4 z-[55] relative shrink-0"
-          style={nativeMode ? {
-            paddingTop: '6px',
-            paddingBottom: 'max(env(safe-area-inset-bottom), 6px)',
-          } : {
-            paddingTop: `${DOCK_ICON_PAD}px`,
-            paddingBottom: `${DOCK_ICON_PAD}px`,
-          }}
-        >
-          <button
-            onClick={() => setIsGalleryOpen(false)}
-            className={`flex flex-col items-center ${!isGalleryOpen ? 'text-pink-500' : 'text-slate-400 hover:text-pink-500'}`}
-          >
-            <Home className="w-8 h-8" />
-            <span className="text-[11px] font-bold mt-1">ホーム</span>
-          </button>
-          <button
-            onClick={() => setIsGalleryOpen(true)}
-            className={`flex flex-col items-center ${isGalleryOpen ? 'text-pink-500' : 'text-slate-400 hover:text-pink-500'}`}
-          >
-            <User className="w-8 h-8" />
-            <span className="text-[11px] font-bold mt-1">マイページ</span>
-          </button>
-        </div>
 
         {/* Gallery — inline inside phone frame */}
         <GalleryModal
@@ -518,16 +503,21 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
         </div>
       </div>
 
-      {/* Draft Save Toast — トップバーの区切り線直下に表示（フローの一部なので重ならない） */}
+      {/* Draft Save Toast — absolute でキャンバス位置に影響しない */}
       {showSaveToast && (
-        <div className="bg-white border-b border-pink-100 px-4 py-2.5 flex items-center justify-between shrink-0 z-30 animate-fade-in">
-          <span className="text-xs font-bold text-slate-700">下書き保存できました</span>
-          <button
-            onClick={() => { setShowSaveToast(false); setIsEditorGalleryOpen(true); }}
-            className="text-xs font-extrabold text-pink-500 hover:text-pink-400 ml-3 shrink-0 underline underline-offset-2"
-          >
-            保存画面へ
-          </button>
+        <div
+          className="absolute left-4 right-4 z-40 animate-fade-in"
+          style={{ top: nativeMode ? 'calc(env(safe-area-inset-top) + 90px)' : '120px' }}
+        >
+          <div className="bg-white border border-pink-100 shadow-cute rounded-2xl px-4 py-2.5 flex items-center justify-between">
+            <span className="text-xs font-bold text-slate-700">下書き保存できました</span>
+            <button
+              onClick={() => { setShowSaveToast(false); setIsEditorGalleryOpen(true); }}
+              className="text-xs font-extrabold text-pink-500 hover:text-pink-400 ml-3 shrink-0 underline underline-offset-2"
+            >
+              保存画面へ
+            </button>
+          </div>
         </div>
       )}
 
@@ -543,6 +533,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
             selectedId={selectedId}
             onSelectSticker={onSelectSticker}
             onUpdateSticker={onUpdateSticker}
+            onCommitSticker={onCommitSticker}
             onDeleteSticker={onDeleteSticker}
             onDuplicateSticker={onDuplicateSticker}
             onBringForward={onBringForward}
@@ -723,6 +714,10 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
         stickers={stickers}
         onExportImage={onExportImage}
         onSaveToGallery={onSaveCompleteDesign}
+        onGoToGallery={() => {
+          setIsCompleteOpen(false);
+          setIsEditorGalleryOpen(true);
+        }}
         inline
       />
 
@@ -767,6 +762,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
         onLoadProject={(p) => { onLoadProject(p); setIsEditorGalleryOpen(false); }}
         onDeleteProject={onDeleteProject}
         onRenameProject={onRenameProject}
+        onGoHome={() => { setIsEditorGalleryOpen(false); setCurrentScreen('home'); }}
         inline
       />
 

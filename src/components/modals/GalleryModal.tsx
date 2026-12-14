@@ -18,6 +18,7 @@ interface GalleryModalProps {
   onDeleteProject: (id: string) => void;
   inline?: boolean;
   onRenameProject?: (id: string, newName: string) => void;
+  onGoHome?: () => void;
 }
 
 export const GalleryModal: React.FC<GalleryModalProps> = ({
@@ -28,11 +29,13 @@ export const GalleryModal: React.FC<GalleryModalProps> = ({
   onDeleteProject,
   inline = false,
   onRenameProject,
+  onGoHome,
 }) => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState('');
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'complete' | 'draft'>('complete');
+  const [showNavDialog, setShowNavDialog] = useState(false);
 
   if (!isOpen) return null;
 
@@ -57,12 +60,14 @@ export const GalleryModal: React.FC<GalleryModalProps> = ({
           <FolderHeart className="w-5 h-5 text-pink-500" />
           <h3 className="font-extrabold text-slate-800 text-base">保存したデザイン一覧</h3>
         </div>
-        <button
-          onClick={onClose}
-          className="w-7 h-7 rounded-full bg-slate-100 hover:bg-pink-100 text-slate-500 hover:text-pink-600 flex items-center justify-center transition"
-        >
-          <X className="w-4 h-4" />
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => onGoHome ? setShowNavDialog(true) : onClose()}
+            className="w-7 h-7 rounded-full bg-slate-100 hover:bg-pink-100 text-slate-500 hover:text-pink-600 flex items-center justify-center transition"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
       </div>
 
       {/* Tabs */}
@@ -213,7 +218,7 @@ export const GalleryModal: React.FC<GalleryModalProps> = ({
                             {p.name}
                           </h4>
                         )}
-                        <p className="text-[10px] text-slate-600 mt-0.5">{p.date}</p>
+                        {!p.isDraft && <p className="text-[10px] text-slate-500 mt-0.5">{p.date}</p>}
                       </div>
                       <div className="flex items-center gap-0.5 shrink-0">
                         {editingId === p.id ? (
@@ -278,15 +283,32 @@ export const GalleryModal: React.FC<GalleryModalProps> = ({
         );
       })()}
 
-      {/* Footer — only for non-inline */}
-      {!inline && (
-        <div className="p-3 border-t border-pink-100 bg-slate-50 flex justify-end shrink-0">
-          <button
-            onClick={onClose}
-            className="px-4 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-100 transition"
-          >
-            閉じる
-          </button>
+      {/* Navigation dialog — 閉じるボタン押下時 (editor context) */}
+      {showNavDialog && (
+        <div className="absolute inset-0 z-[70] flex items-center justify-center bg-slate-900/30 backdrop-blur-sm rounded-3xl">
+          <div className="bg-white rounded-3xl shadow-cute-lg border border-pink-100 p-6 mx-4 max-w-xs w-full">
+            <p className="font-extrabold text-sm text-slate-800 text-center mb-4">どこに移動しますか？</p>
+            <div className="flex flex-col gap-2.5">
+              <button
+                onClick={() => { setShowNavDialog(false); onClose(); }}
+                className="w-full py-3 bg-gradient-to-r from-pink-400 via-rose-400 to-pink-500 text-white font-extrabold text-sm rounded-full shadow-cute transition active:scale-95"
+              >
+                作業画面に戻る
+              </button>
+              <button
+                onClick={() => { setShowNavDialog(false); (onGoHome ?? onClose)(); }}
+                className="w-full py-3 bg-white border border-pink-200 text-pink-600 font-bold text-sm rounded-full transition active:scale-95"
+              >
+                ホーム画面へ
+              </button>
+              <button
+                onClick={() => setShowNavDialog(false)}
+                className="w-full py-2 text-xs font-semibold text-slate-400 hover:text-slate-600 transition"
+              >
+                キャンセル
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

@@ -40,6 +40,7 @@ interface DesktopAppViewProps {
   selectedId: string | null;
   onSelectSticker: (id: string | null) => void;
   onUpdateSticker: (id: string, updates: Partial<StickerItem>) => void;
+  onCommitSticker?: () => void;
   onDeleteSticker: (id: string) => void;
   onDuplicateSticker: (id: string) => void;
   onBringForward: (id: string) => void;
@@ -67,6 +68,7 @@ export const DesktopAppView: React.FC<DesktopAppViewProps> = ({
   selectedId,
   onSelectSticker,
   onUpdateSticker,
+  onCommitSticker,
   onDeleteSticker,
   onDuplicateSticker,
   onBringForward,
@@ -217,6 +219,7 @@ export const DesktopAppView: React.FC<DesktopAppViewProps> = ({
           selectedId={selectedId}
           onSelectSticker={onSelectSticker}
           onUpdateSticker={onUpdateSticker}
+          onCommitSticker={onCommitSticker}
           onDeleteSticker={onDeleteSticker}
           onDuplicateSticker={onDuplicateSticker}
           onBringForward={onBringForward}

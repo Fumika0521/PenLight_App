@@ -50,6 +50,7 @@ export default {
         'float': 'float 3s ease-in-out infinite',
         'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
         'sparkle': 'sparkle 1.8s ease-in-out infinite',
+        'dome-sweep': 'dome-sweep 5s linear infinite',
       },
       keyframes: {
         float: {
@@ -59,7 +60,12 @@ export default {
         sparkle: {
           '0%, 100%': { opacity: '0.3', transform: 'scale(0.8)' },
           '50%': { opacity: '1', transform: 'scale(1.2)' },
-        }
+        },
+        'dome-sweep': {
+          '0%':   { left: '-55%', animationTimingFunction: 'ease-in-out' },
+          '18%':  { left: '155%', animationTimingFunction: 'linear' },
+          '100%': { left: '155%' },
+        },
       }
     },
   },

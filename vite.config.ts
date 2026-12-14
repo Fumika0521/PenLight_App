@@ -10,5 +10,10 @@ export default defineConfig({
   },
   optimizeDeps: {
     exclude: ['@imgly/background-removal']
+  },
+  build: {
+    rollupOptions: {
+      external: ['onnxruntime-web/webgpu', 'onnxruntime-web']
+    }
   }
 })

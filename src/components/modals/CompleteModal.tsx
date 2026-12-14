@@ -12,6 +12,7 @@ interface CompleteModalProps {
   stickers: StickerItem[];
   onExportImage: () => void;
   onSaveToGallery?: () => void;
+  onGoToGallery?: () => void;
   inline?: boolean;
 }
 
@@ -22,6 +23,7 @@ export const CompleteModal: React.FC<CompleteModalProps> = ({
   stickers,
   onExportImage,
   onSaveToGallery,
+  onGoToGallery,
   inline = false,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -58,16 +60,16 @@ export const CompleteModal: React.FC<CompleteModalProps> = ({
 
   if (!isOpen) return null;
 
-  const handleShare = () => {
-    if (navigator.share) {
-      navigator.share({
-        title: 'Light Deco ♡ - 私だけの推しペンライト',
+  const handleShare = async () => {
+    try {
+      // navigator.share はCapacitor WKWebView でネイティブ共有シートを呼び出す
+      // URLは capacitor:// スキームのため除外し、text のみ渡す
+      await navigator.share({
+        title: 'Light Deco ♡',
         text: 'Light Decoで世界にひとつだけのオリジナルペンライトをデコったよ！♡',
-        url: window.location.href,
-      }).catch(() => {});
-    } else if (navigator.clipboard) {
-      navigator.clipboard.writeText(window.location.href);
-      alert('URLをクリップボードにコピーしました！SNSなどでシェアしてね♡');
+      });
+    } catch {
+      // キャンセル or 非対応
     }
   };
 
@@ -80,7 +82,7 @@ export const CompleteModal: React.FC<CompleteModalProps> = ({
           className="absolute inset-0 w-full h-full pointer-events-none z-10"
         />
       )}
-      <div className="relative z-20 w-full max-w-sm bg-gradient-to-b from-[#FFF7FA] via-white to-[#f0f7ff] rounded-3xl shadow-2xl border border-pink-200 overflow-hidden flex flex-col max-h-[92vh]">
+      <div className="relative z-20 w-full max-w-sm bg-gradient-to-b from-[#FFF7FA] via-white to-[#f0f7ff] rounded-3xl shadow-2xl border border-pink-200 overflow-y-auto flex flex-col max-h-[92vh]">
         {/* Close Button */}
         <button
           onClick={onClose}
@@ -178,37 +180,47 @@ export const CompleteModal: React.FC<CompleteModalProps> = ({
         </div>
 
         {/* Action Buttons */}
-        <div className="p-4 pt-1 space-y-2 relative">
+        <div className="p-4 pt-1 space-y-2">
           {/* Save toast */}
           {isSaved && (
-            <div className="absolute -top-9 left-1/2 -translate-x-1/2 bg-slate-800/90 text-white text-xs font-bold px-4 py-2 rounded-full shadow-lg flex items-center gap-1.5 animate-fade-in z-30 whitespace-nowrap">
-              <Check className="w-3.5 h-3.5 text-green-400" />
+            <div className="flex items-center justify-center gap-1.5 py-1 text-xs font-bold text-green-600 animate-fade-in">
+              <Check className="w-3.5 h-3.5" />
               保存しました！
             </div>
           )}
 
-          {/* Save Image CTA */}
-          <button
-            onClick={handleSave}
-            className="w-full py-3 bg-gradient-to-r from-pink-400 via-rose-400 to-pink-500 hover:from-pink-500 hover:to-rose-600 text-white font-black text-sm rounded-full shadow-cute hover:shadow-cute-lg transition-all active:scale-98 flex items-center justify-center gap-2 shimmer-btn"
-          >
-            <Download className="w-4 h-4 stroke-[2.5]" />
-            画像を保存
-          </button>
+          {/* Save + Share row */}
+          <div className="flex gap-2">
+            <button
+              onClick={handleSave}
+              className="flex-1 py-3 bg-gradient-to-r from-pink-400 via-rose-400 to-pink-500 hover:from-pink-500 hover:to-rose-600 text-white font-black text-sm rounded-full shadow-cute hover:shadow-cute-lg transition-all active:scale-98 flex items-center justify-center gap-1.5 shimmer-btn"
+            >
+              <Download className="w-4 h-4 stroke-[2.5]" />
+              画像を保存
+            </button>
+            <button
+              onClick={handleShare}
+              className="flex-1 py-3 bg-white hover:bg-pink-50 text-pink-600 font-bold text-sm rounded-full border border-pink-200 shadow-xs transition-all active:scale-98 flex items-center justify-center gap-1.5"
+            >
+              <Share2 className="w-4 h-4" />
+              共有する
+            </button>
+          </div>
 
-          {/* Share CTA */}
-          <button
-            onClick={handleShare}
-            className="w-full py-2.5 bg-white hover:bg-pink-50 text-pink-600 font-bold text-xs rounded-full border border-pink-200 shadow-xs transition-all active:scale-98 flex items-center justify-center gap-1.5"
-          >
-            <Share2 className="w-3.5 h-3.5" />
-            共有する
-          </button>
+          {/* Go to Gallery */}
+          {onGoToGallery && (
+            <button
+              onClick={onGoToGallery}
+              className="w-full py-2 text-center text-xs font-semibold text-pink-500 hover:text-pink-700 transition"
+            >
+              保存したデザインを見る →
+            </button>
+          )}
 
           {/* Continue Editing */}
           <button
             onClick={onClose}
-            className="w-full py-1.5 text-center text-xs font-semibold text-slate-600 hover:text-slate-800 transition"
+            className="w-full py-2 text-center text-xs font-semibold text-slate-500 hover:text-slate-700 transition"
           >
             ← 編集画面に戻る
           </button>

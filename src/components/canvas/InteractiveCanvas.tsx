@@ -8,15 +8,19 @@ import {
   oshiNameFontPx,
 } from '../penlight/PenlightLayerBox';
 import { StickerSVG } from '../stickers/StickerSVG';
-import { 
-  RotateCw, 
-  Trash2, 
-  Copy, 
-  Undo2, 
-  Redo2, 
-  Layers, 
-  ZoomIn, 
-  ZoomOut
+import {
+  RotateCw,
+  Trash2,
+  Copy,
+  Undo2,
+  Redo2,
+  Layers,
+  ZoomIn,
+  ZoomOut,
+  ArrowUp,
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
 } from 'lucide-react';
 
 interface InteractiveCanvasProps {
@@ -25,6 +29,7 @@ interface InteractiveCanvasProps {
   selectedId: string | null;
   onSelectSticker: (id: string | null) => void;
   onUpdateSticker: (id: string, updates: Partial<StickerItem>) => void;
+  onCommitSticker?: () => void;
   onDeleteSticker: (id: string) => void;
   onDuplicateSticker: (id: string) => void;
   onBringForward: (id: string) => void;
@@ -45,6 +50,7 @@ export const InteractiveCanvas: React.FC<InteractiveCanvasProps> = ({
   selectedId,
   onSelectSticker,
   onUpdateSticker,
+  onCommitSticker,
   onDeleteSticker,
   onDuplicateSticker,
   onBringForward,
@@ -89,19 +95,19 @@ export const InteractiveCanvas: React.FC<InteractiveCanvasProps> = ({
       } else if (e.key === 'ArrowUp') {
         e.preventDefault();
         const s = stickers.find((item) => item.id === selectedId);
-        if (s) onUpdateSticker(selectedId, { y: Math.max(0, s.y - 1) });
+        if (s) { onUpdateSticker(selectedId, { y: Math.max(0, s.y - 1) }); onCommitSticker?.(); }
       } else if (e.key === 'ArrowDown') {
         e.preventDefault();
         const s = stickers.find((item) => item.id === selectedId);
-        if (s) onUpdateSticker(selectedId, { y: Math.min(100, s.y + 1) });
+        if (s) { onUpdateSticker(selectedId, { y: Math.min(100, s.y + 1) }); onCommitSticker?.(); }
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
         const s = stickers.find((item) => item.id === selectedId);
-        if (s) onUpdateSticker(selectedId, { x: Math.max(0, s.x - 1) });
+        if (s) { onUpdateSticker(selectedId, { x: Math.max(0, s.x - 1) }); onCommitSticker?.(); }
       } else if (e.key === 'ArrowRight') {
         e.preventDefault();
         const s = stickers.find((item) => item.id === selectedId);
-        if (s) onUpdateSticker(selectedId, { x: Math.min(100, s.x + 1) });
+        if (s) { onUpdateSticker(selectedId, { x: Math.min(100, s.x + 1) }); onCommitSticker?.(); }
       }
     };
 
@@ -199,6 +205,7 @@ export const InteractiveCanvas: React.FC<InteractiveCanvasProps> = ({
         // ignore
       }
       setActiveDrag(null);
+      onCommitSticker?.();
     }
   };
 
@@ -206,9 +213,22 @@ export const InteractiveCanvas: React.FC<InteractiveCanvasProps> = ({
     onSelectSticker(null);
   };
 
+  const MOVE_STEP = 0.5; // % per tap
+  const moveSelected = (dx: number, dy: number) => {
+    if (!selectedId) return;
+    const sel = stickers.find((s) => s.id === selectedId);
+    if (!sel) return;
+    onUpdateSticker(selectedId, {
+      x: Math.min(100, Math.max(0, sel.x + dx)),
+      y: Math.min(100, Math.max(0, sel.y + dy)),
+    });
+    onCommitSticker?.();
+  };
+
   return (
     <div className="relative w-full h-full flex flex-col items-center justify-center select-none overflow-hidden">
-      {/* Top Floating Mini-Toolbar */}
+      {/* Top Floating Mini-Toolbar — 中身がある場合のみ表示 */}
+      {(onUndo || onRedo || (selectedId && stickers.find(s => s.id === selectedId && s.category !== 'insert' && s.layer !== 'insert'))) && (
       <div className="absolute top-3 z-30 flex items-center gap-1.5 px-3 py-1.5 bg-white/95 backdrop-blur-md border border-pink-100 rounded-full shadow-cute transition-all">
         {onUndo && (
           <button
@@ -271,6 +291,29 @@ export const InteractiveCanvas: React.FC<InteractiveCanvasProps> = ({
           );
         })()}
       </div>
+      )}
+
+      {/* Direction Pad — 選択中の非insertパーツのみ表示 */}
+      {selectedId && (() => {
+        const sel = stickers.find((s) => s.id === selectedId);
+        if (!sel || sel.category === 'insert' || sel.layer === 'insert') return null;
+        return (
+          <div className="absolute top-14 z-30 flex items-center gap-1 px-2.5 py-1.5 bg-white/95 backdrop-blur-md border border-pink-100 rounded-full shadow-cute">
+            <button onClick={() => moveSelected(-MOVE_STEP, 0)} className="p-1.5 rounded-full hover:bg-pink-50 text-slate-600 active:scale-95 transition" title="左へ">
+              <ArrowLeft className="w-3.5 h-3.5" />
+            </button>
+            <button onClick={() => moveSelected(0, -MOVE_STEP)} className="p-1.5 rounded-full hover:bg-pink-50 text-slate-600 active:scale-95 transition" title="上へ">
+              <ArrowUp className="w-3.5 h-3.5" />
+            </button>
+            <button onClick={() => moveSelected(0, MOVE_STEP)} className="p-1.5 rounded-full hover:bg-pink-50 text-slate-600 active:scale-95 transition" title="下へ">
+              <ArrowDown className="w-3.5 h-3.5" />
+            </button>
+            <button onClick={() => moveSelected(MOVE_STEP, 0)} className="p-1.5 rounded-full hover:bg-pink-50 text-slate-600 active:scale-95 transition" title="右へ">
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        );
+      })()}
 
       {/* Main Interactive Stage Container */}
       <div

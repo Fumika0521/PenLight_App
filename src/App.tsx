@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
   PenlightConfig,
   StickerItem,
@@ -170,6 +170,16 @@ export const App: React.FC = () => {
   const draftTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isMountedRef = useRef(false);
 
+  // Refs for stale-closure-safe commit
+  const stickersRef = useRef(stickers);
+  const configRef = useRef(config);
+  const historyRef = useRef(history);
+  const historyIndexRef = useRef(historyIndex);
+  stickersRef.current = stickers;
+  configRef.current = config;
+  historyRef.current = history;
+  historyIndexRef.current = historyIndex;
+
   // Draft prompt: set on init if a saved draft with stickers exists
   const [draftPrompt, setDraftPrompt] = useState<{ config: PenlightConfig; stickers: StickerItem[] } | null>(() => {
     try {
@@ -230,6 +240,18 @@ export const App: React.FC = () => {
     setHistory(nextHistory);
     setHistoryIndex(nextHistory.length - 1);
   };
+
+  // Stable callback: push current state to history (called on drag end / arrow tap)
+  const handleCommitSticker = useCallback(() => {
+    const nextHistory = historyRef.current.slice(0, historyIndexRef.current + 1);
+    nextHistory.push({
+      config: { ...configRef.current },
+      stickers: stickersRef.current.map((s) => ({ ...s })),
+    });
+    if (nextHistory.length > 25) nextHistory.shift();
+    setHistory(nextHistory);
+    setHistoryIndex(nextHistory.length - 1);
+  }, []);
 
   const handleUndo = () => {
     if (historyIndex > 0) {
@@ -331,10 +353,11 @@ export const App: React.FC = () => {
   };
 
   const handleSaveCurrentDesign = () => {
+    const date = new Date().toLocaleDateString('ja-JP');
     const newProject: SavedProject = {
       id: `project-${Date.now()}`,
-      name: `推しデコ (${config.baseType})`,
-      date: new Date().toLocaleDateString('ja-JP'),
+      name: date,
+      date,
       config: { ...config },
       stickers: [...stickers],
       isDraft: true,
@@ -345,9 +368,10 @@ export const App: React.FC = () => {
   };
 
   const handleSaveCompleteDesign = () => {
+    const nextNum = savedProjects.length + 1;
     const newProject: SavedProject = {
       id: `project-${Date.now()}`,
-      name: `推しデコ (${config.baseType})`,
+      name: `マイペンライト #${nextNum}`,
       date: new Date().toLocaleDateString('ja-JP'),
       config: { ...config },
       stickers: [...stickers],
@@ -468,6 +492,7 @@ export const App: React.FC = () => {
         selectedId={selectedId}
         onSelectSticker={setSelectedId}
         onUpdateSticker={handleUpdateSticker}
+        onCommitSticker={handleCommitSticker}
         onDeleteSticker={handleDeleteSticker}
         onDuplicateSticker={handleDuplicateSticker}
         onBringForward={handleBringForward}
@@ -606,6 +631,7 @@ export const App: React.FC = () => {
             selectedId={selectedId}
             onSelectSticker={setSelectedId}
             onUpdateSticker={handleUpdateSticker}
+            onCommitSticker={handleCommitSticker}
             onDeleteSticker={handleDeleteSticker}
             onDuplicateSticker={handleDuplicateSticker}
             onBringForward={handleBringForward}
@@ -634,6 +660,7 @@ export const App: React.FC = () => {
               selectedId={selectedId}
               onSelectSticker={setSelectedId}
               onUpdateSticker={handleUpdateSticker}
+              onCommitSticker={handleCommitSticker}
               onDeleteSticker={handleDeleteSticker}
               onDuplicateSticker={handleDuplicateSticker}
               onBringForward={handleBringForward}
