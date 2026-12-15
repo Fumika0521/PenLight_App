@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   PenlightConfig,
   StickerItem,
@@ -152,7 +152,19 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
   const [showSaveToast, setShowSaveToast] = useState(false);
   const [isPhotoPartCreatorOpen, setIsPhotoPartCreatorOpen] = useState(false);
   const [photoStickerFile, setPhotoStickerFile] = useState<File | null>(null);
-  const [addedTexts, setAddedTexts] = useState<{ text: string; color: string }[]>([]);
+  const [addedTexts, setAddedTexts] = useState<{ text: string; color: string }[]>(() => {
+    try {
+      const stored = localStorage.getItem('lightdeco_added_texts_v1');
+      if (stored) return JSON.parse(stored);
+    } catch { /* ignore */ }
+    return [];
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('lightdeco_added_texts_v1', JSON.stringify(addedTexts));
+    } catch { /* ignore */ }
+  }, [addedTexts]);
   const [showBackConfirm, setShowBackConfirm] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 

@@ -62,9 +62,9 @@ export default {
           '50%': { opacity: '1', transform: 'scale(1.2)' },
         },
         'dome-sweep': {
-          '0%':   { left: '-55%', animationTimingFunction: 'ease-in-out' },
-          '18%':  { left: '155%', animationTimingFunction: 'linear' },
-          '100%': { left: '155%' },
+          '0%':   { transform: 'translateX(0%)', animationTimingFunction: 'ease-in-out' },
+          '18%':  { transform: 'translateX(420%)', animationTimingFunction: 'linear' },
+          '100%': { transform: 'translateX(420%)' },
         },
       }
     },

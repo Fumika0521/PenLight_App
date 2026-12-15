@@ -244,9 +244,9 @@ export const PhotoPartCreatorModal: React.FC<Props> = ({ isOpen, onClose, onPart
 
           {/* Auto cutout description */}
           <div className="flex items-start gap-2 bg-pink-50 rounded-2xl px-4 py-3">
-            <Sparkles className="w-4 h-4 text-pink-400 mt-0.5 shrink-0" />
+            <span className="text-base leading-none mt-0.5 shrink-0">✂️</span>
             <p className="text-xs text-pink-600 font-semibold leading-relaxed">
-              AIが自動で背景を切り抜きます。写真を選んでボタンを押すだけ♡
+              背景を自動でカットします。写真を選んでボタンを押すだけ♡
             </p>
           </div>
 

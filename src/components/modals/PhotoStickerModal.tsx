@@ -122,7 +122,7 @@ async function cleanAlpha(blob: Blob): Promise<Blob> {
 // Detect solid-color background and remove via flood-fill from edges.
 // Returns processed Blob, or null if background is not solid enough (→ use AI).
 async function tryColorRemoval(source: File | Blob): Promise<Blob | null> {
-  const canvas = await imgToCanvas(source, 1600);
+  const canvas = await imgToCanvas(source, 2048);
   const { width: w, height: h } = canvas;
   const ctx = canvas.getContext('2d')!;
   const px = ctx.getImageData(0, 0, w, h).data;
@@ -190,14 +190,6 @@ async function tryColorRemoval(source: File | Blob): Promise<Blob | null> {
 
 // ---- UI Constants ----
 
-const SHAPE_OPTIONS: { key: CutShape; label: string; emoji: string }[] = [
-  { key: 'auto',   label: '自動',   emoji: '✂️' },
-  { key: 'circle', label: '丸',     emoji: '⭕' },
-  { key: 'heart',  label: 'ハート', emoji: '♡' },
-  { key: 'star',   label: '星',     emoji: '★' },
-  { key: 'square', label: '四角',   emoji: '⬜' },
-];
-
 const BORDER_OPTIONS: { key: BorderSize; label: string }[] = [
   { key: 'none',   label: 'なし' },
   { key: 'thin',   label: '細い' },
@@ -209,12 +201,11 @@ const BORDER_OPTIONS: { key: BorderSize; label: string }[] = [
 
 export const PhotoStickerModal: React.FC<Props> = ({ file, onClose, onAdd }) => {
   const [step, setStep] = useState<Step>('shape-select');
-  const [shape, setShape] = useState<CutShape>('auto');
   const [borderSize, setBorderSize] = useState<BorderSize>('thin');
   const [hasShadow, setHasShadow] = useState(true);
   const [previewSrc, setPreviewSrc] = useState('');
   const [processedBlob, setProcessedBlob] = useState<Blob | null>(null);
-  const [error, setError] = useState('');
+  const [debugMsg, setDebugMsg] = useState('');
 
   // Brush tool state
   const [tool, setTool] = useState<BrushTool>('erase');
@@ -224,6 +215,7 @@ export const PhotoStickerModal: React.FC<Props> = ({ file, onClose, onAdd }) => 
   const origImgDataRef = useRef<ImageData | null>(null);
   const isDrawingRef = useRef(false);
   const lastPosRef = useRef<{ x: number; y: number } | null>(null);
+  const isProcessingRef = useRef(false);
 
   // Reset when new file arrives
   useEffect(() => {
@@ -232,12 +224,11 @@ export const PhotoStickerModal: React.FC<Props> = ({ file, onClose, onAdd }) => 
     setPreviewSrc(url);
     setStep('shape-select');
     setProcessedBlob(null);
-    setError('');
-    setShape('auto');
     setBorderSize('thin');
     setHasShadow(true);
     setUndoStack([]);
     origImgDataRef.current = null;
+    isProcessingRef.current = false;
     return () => URL.revokeObjectURL(url);
   }, [file]);
 
@@ -262,24 +253,67 @@ export const PhotoStickerModal: React.FC<Props> = ({ file, onClose, onAdd }) => 
   // ---- Process ----
 
   const handleProcess = useCallback(async () => {
-    if (!file) return;
-    setError('');
+    if (!file || isProcessingRef.current) return;
+    isProcessingRef.current = true;
+    setDebugMsg('');
     setStep('processing');
     try {
-      // AI background removal（常にAIを使用して安定した品質を確保）
-      const { removeBackground } = await import('@imgly/background-removal');
-      const aiBlob = await removeBackground(file, {
-        output: { format: 'image/png', quality: 1 },
-      });
-      const blob = await cleanAlpha(aiBlob);
+      let blob: Blob;
+
+      // Step1: 単色背景の高速除去を試みる
+      setDebugMsg('step1: 背景色を検出中...');
+      console.log('[BgRemoval] step1: tryColorRemoval start');
+      const colorBlob = await tryColorRemoval(file);
+      if (colorBlob) {
+        console.log('[BgRemoval] step1: colorRemoval OK');
+        blob = colorBlob;
+      } else {
+        // Step2: AIによる背景除去
+        setDebugMsg('step2: AIライブラリ読み込み中...');
+        console.log('[BgRemoval] step2: dynamic import start');
+        const { removeBackground } = await import('@imgly/background-removal');
+        console.log('[BgRemoval] step2: import OK');
+
+        setDebugMsg('step3: AI処理中...');
+        console.log('[BgRemoval] step3: removeBackground start, file size=', file.size, 'type=', file.type);
+        const aiPromise = removeBackground(file, {
+          output: { format: 'image/png', quality: 1 },
+        });
+        const timeoutPromise = new Promise<never>((_, rej) =>
+          setTimeout(() => rej(new Error('timeout')), 90000)
+        );
+        const aiBlob = await Promise.race([aiPromise, timeoutPromise]);
+        console.log('[BgRemoval] step3: removeBackground OK, blob size=', aiBlob.size);
+
+        setDebugMsg('step4: 後処理中...');
+        blob = await cleanAlpha(aiBlob);
+      }
+
       setProcessedBlob(blob);
       setStep('preview');
     } catch (err) {
-      console.error(err);
-      setError('うまく切り抜けなかったので、形を選んで切り抜いてね');
-      setStep('shape-select');
+      const msg = err instanceof Error ? err.message : JSON.stringify(err) || String(err);
+      console.error('[BgRemoval] FAILED:', err);
+      if (err instanceof Error) {
+        console.error('[BgRemoval] message:', err.message);
+        console.error('[BgRemoval] stack:', err.stack);
+      } else {
+        try { console.error('[BgRemoval] JSON:', JSON.stringify(err)); } catch { /* non-serializable */ }
+        console.error('[BgRemoval] typeof:', typeof err);
+      }
+      setDebugMsg(`失敗: ${msg}`);
+      // Fallback: show original image so user can manually erase with brush
+      try {
+        const blob = await applyShapeMask(file, 'square');
+        setProcessedBlob(blob);
+        setStep('preview');
+      } catch {
+        setStep('shape-select');
+      }
+    } finally {
+      isProcessingRef.current = false;
     }
-  }, [file, shape]);
+  }, [file]);
 
   // ---- Brush helpers ----
 
@@ -433,13 +467,9 @@ export const PhotoStickerModal: React.FC<Props> = ({ file, onClose, onAdd }) => 
           <div className="bg-pink-50 rounded-2xl px-4 py-3 flex items-start gap-2">
             <span className="text-lg leading-none mt-0.5">✂️</span>
             <p className="text-xs text-pink-600 font-semibold leading-relaxed">
-              AIが自動で背景を切り抜きます
+              背景を自動でカットします
             </p>
           </div>
-
-          {error && (
-            <p className="text-xs text-rose-500 font-bold text-center bg-rose-50 py-2 px-3 rounded-xl">{error}</p>
-          )}
 
           <button
             onClick={handleProcess}
@@ -457,6 +487,7 @@ export const PhotoStickerModal: React.FC<Props> = ({ file, onClose, onAdd }) => 
           <div className="text-center space-y-1">
             <p className="font-extrabold text-slate-700">背景を切り抜いています…</p>
             <p className="text-xs text-slate-500">初回はAIモデルの読み込みで少し時間がかかります</p>
+            {debugMsg && <p className="text-xs text-slate-400 font-mono mt-2">{debugMsg}</p>}
           </div>
         </div>
       )}

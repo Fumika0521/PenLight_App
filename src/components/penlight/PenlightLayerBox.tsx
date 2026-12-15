@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect, memo } from 'react';
 import { PenlightConfig, StickerItem } from '../../types';
 import { PenlightBase } from './PenlightBase';
 
@@ -58,6 +58,43 @@ export function oshiNameFontPx(len: number): number {
   if (len <= 7) return 13; return 11;
 }
 
+// ── Dome sweep animation ──────────────────────────────────────────────────
+// React.memo で囲むことで、親の再レンダリング時に再生成されずアニメーションが継続する
+const DomeSweep = memo(() => (
+  <div
+    className="absolute z-[26] overflow-hidden pointer-events-none select-none"
+    style={{
+      left: '50%',
+      top: '26.1%',
+      width: '35.2%',
+      aspectRatio: '1 / 1',
+      borderRadius: '50%',
+      transform: 'translate(-50%, -50%)',
+    }}
+  >
+    {/* 位置・回転は静的に固定。アニメーションは translateX のみ → GPU 合成 */}
+    <div
+      className="absolute"
+      style={{
+        left: '-55%',
+        top: '-25%',
+        width: '50%',
+        height: '150%',
+        transform: 'rotate(25deg)',
+        transformOrigin: 'center center',
+      }}
+    >
+      <div
+        className="w-full h-full motion-safe:animate-dome-sweep"
+        style={{
+          background: 'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.75) 50%, transparent 100%)',
+          willChange: 'transform',
+        }}
+      />
+    </div>
+  </div>
+));
+
 interface PenlightLayerBoxProps {
   config: PenlightConfig;
   /**
@@ -111,6 +148,20 @@ export const PenlightLayerBox: React.FC<PenlightLayerBoxProps> = ({
   const baseSrc = PENLIGHT_BASE_IMAGES[config.baseType] || PENLIGHT_BASE_IMAGES.classic;
   const collarMask = COLLAR_MASK_1TO1[config.baseType] || COLLAR_MASK_1TO1.classic;
   const innerGlowColor = toDisplayColor(config.glowColor);
+
+  // 画像ロード完了後にのみ DomeSweep をマウントする
+  const [domeSweepReady, setDomeSweepReady] = useState(false);
+  useEffect(() => {
+    if (!showDomeSweep || config.baseType !== 'classic') return;
+    setDomeSweepReady(false);
+    const img = new Image();
+    const onReady = () => setDomeSweepReady(true);
+    img.onload = onReady;
+    img.onerror = onReady; // エラーでも止めない
+    img.src = baseSrc;
+    if (img.complete) onReady(); // キャッシュ済みの場合は即座に
+    return () => { img.onload = null; img.onerror = null; };
+  }, [baseSrc, showDomeSweep, config.baseType]);
 
   // squareFrame=true: 正方形の自己サイズコンテナ（ホーム画面用）
   // squareFrame=false: absolute inset-0 でコンテナを満たす（作業画面・モーダル用）
@@ -247,33 +298,7 @@ export const PenlightLayerBox: React.FC<PenlightLayerBoxProps> = ({
               ドーム半径 180px       → 17.6% → 直径 35.2%
             overflow:hidden + border-radius:50% でドーム円内にクリップ。
             filter/drop-shadow 不使用（iOS WebKit の矩形グロー防止）。       */}
-        {showDomeSweep && config.baseType === 'classic' && (
-          <div
-            className="absolute z-[26] overflow-hidden pointer-events-none select-none"
-            style={{
-              left: '50%',
-              top: '26.1%',
-              width: '35.2%',
-              aspectRatio: '1 / 1',
-              borderRadius: '50%',
-              transform: 'translate(-50%, -50%)',
-            }}
-          >
-            <div
-              className="absolute motion-safe:animate-dome-sweep"
-              style={{
-                left: '155%',       /* motion-reduce 時はここに留まり非表示 */
-                top: '-25%',
-                width: '50%',
-                height: '150%',
-                transform: 'rotate(25deg)',
-                transformOrigin: 'center center',
-                background: 'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.75) 50%, transparent 100%)',
-                animationDelay: '1.5s',
-              }}
-            />
-          </div>
-        )}
+        {showDomeSweep && domeSweepReady && <DomeSweep />}
 
       </div>
     </div>

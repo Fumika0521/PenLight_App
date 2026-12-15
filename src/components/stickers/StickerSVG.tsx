@@ -162,7 +162,7 @@ export const STICKER_CATALOG: StickerDef[] = [
     category: 'heart',
     is3d: true,
     imagePath: '/assets/stickers/heart_red.png',
-    defaultScale: 0.35,
+    defaultScale: 0.32,
   },
   {
     key: 'heart-blue',
@@ -170,7 +170,7 @@ export const STICKER_CATALOG: StickerDef[] = [
     category: 'heart',
     is3d: true,
     imagePath: '/assets/stickers/heart_blue.png',
-    defaultScale: 0.35,
+    defaultScale: 0.32,
   },
   {
     key: 'heart-lightblue',
@@ -178,7 +178,7 @@ export const STICKER_CATALOG: StickerDef[] = [
     category: 'heart',
     is3d: true,
     imagePath: '/assets/stickers/heart_lightblue.png',
-    defaultScale: 0.35,
+    defaultScale: 0.32,
   },
   {
     key: 'heart-purple',
@@ -186,7 +186,7 @@ export const STICKER_CATALOG: StickerDef[] = [
     category: 'heart',
     is3d: true,
     imagePath: '/assets/stickers/heart_purple.png',
-    defaultScale: 0.35,
+    defaultScale: 0.32,
   },
   {
     key: 'heart-pink',
@@ -194,7 +194,7 @@ export const STICKER_CATALOG: StickerDef[] = [
     category: 'heart',
     is3d: true,
     imagePath: '/assets/stickers/heart_pink.png',
-    defaultScale: 0.35,
+    defaultScale: 0.32,
   },
   {
     key: 'heart-yellow',
@@ -202,7 +202,7 @@ export const STICKER_CATALOG: StickerDef[] = [
     category: 'heart',
     is3d: true,
     imagePath: '/assets/stickers/heart_yellow.png',
-    defaultScale: 0.35,
+    defaultScale: 0.32,
   },
   {
     key: 'heart-green',
@@ -210,7 +210,7 @@ export const STICKER_CATALOG: StickerDef[] = [
     category: 'heart',
     is3d: true,
     imagePath: '/assets/stickers/heart_green.png',
-    defaultScale: 0.35,
+    defaultScale: 0.32,
   },
   {
     key: 'heart-white',
@@ -218,7 +218,7 @@ export const STICKER_CATALOG: StickerDef[] = [
     category: 'heart',
     is3d: true,
     imagePath: '/assets/stickers/heart_white.png',
-    defaultScale: 0.35,
+    defaultScale: 0.32,
   },
   {
     key: 'heart-orange',
@@ -226,7 +226,7 @@ export const STICKER_CATALOG: StickerDef[] = [
     category: 'heart',
     is3d: true,
     imagePath: '/assets/stickers/heart_orange.png',
-    defaultScale: 0.35,
+    defaultScale: 0.32,
   },
   {
     key: 'heart-black',
@@ -234,7 +234,7 @@ export const STICKER_CATALOG: StickerDef[] = [
     category: 'heart',
     is3d: true,
     imagePath: '/assets/stickers/heart_black.png',
-    defaultScale: 0.35,
+    defaultScale: 0.32,
   },
   {
     key: 'heart-silver-pearl-3d',
@@ -242,7 +242,7 @@ export const STICKER_CATALOG: StickerDef[] = [
     category: 'heart',
     is3d: true,
     imagePath: '/assets/stickers/heart_silver_pearl.png',
-    defaultScale: 0.35,
+    defaultScale: 0.32,
   },
 
   // ================= 3D STARS =================

@@ -3,10 +3,26 @@
 @tailwind utilities;
 
 @layer base {
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+
   body {
     background-color: #fcf9fb;
     color: #4a4556;
     font-family: "Zen Maru Gothic", "M PLUS Rounded 1c", system-ui, sans-serif;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  input, textarea {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  button, a, [role="button"], label {
+    touch-action: manipulation;
+    cursor: pointer;
   }
 }
 
