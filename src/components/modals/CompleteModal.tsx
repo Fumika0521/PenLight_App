@@ -66,7 +66,7 @@ export const CompleteModal: React.FC<CompleteModalProps> = ({
       // URLは capacitor:// スキームのため除外し、text のみ渡す
       await navigator.share({
         title: 'Light Deco ♡',
-        text: 'Light Decoで世界にひとつだけのオリジナルペンライトをデコったよ！♡',
+        text: 'Light Decoで世界にひとつだけのオリジナルペンライトを作ったよ！♡',
       });
     } catch {
       // キャンセル or 非対応
@@ -92,7 +92,7 @@ export const CompleteModal: React.FC<CompleteModalProps> = ({
         </button>
 
         {/* Badge */}
-        <div className="pt-5 text-center">
+        <div className="pt-5 pr-10 text-center">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-pink-100/80 rounded-full text-pink-600 text-xs font-bold">
             <Sparkles className="w-3.5 h-3.5 animate-sparkle" />
             世界にひとつだけのオリジナルペンライト

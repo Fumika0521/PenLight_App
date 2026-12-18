@@ -213,6 +213,38 @@ export const InteractiveCanvas: React.FC<InteractiveCanvasProps> = ({
     onSelectSticker(null);
   };
 
+  // Distance-based hit detection: select the sticker whose center is nearest to the tap point
+  const handleStickerLayerPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!containerRef.current) return;
+    const rect = containerRef.current.getBoundingClientRect();
+    const tapXPx = e.clientX - rect.left;
+    const tapYPx = e.clientY - rect.top;
+
+    const candidates = stickers.filter(s => s.category !== 'insert' && s.layer !== 'insert');
+    let nearest: StickerItem | null = null;
+    let minDist = Infinity;
+
+    for (const s of candidates) {
+      const centerXPx = (s.x / 100) * rect.width;
+      const centerYPx = (s.y / 100) * rect.height;
+      const isHandleAcc = s.category === 'handle' || s.layer === 'handle';
+      const basePct = isHandleAcc ? 23.16 : 18.95;
+      const halfSizePx = (basePct * s.scale / 100) * rect.width / 2;
+
+      if (Math.abs(tapXPx - centerXPx) <= halfSizePx && Math.abs(tapYPx - centerYPx) <= halfSizePx) {
+        const dist = Math.hypot(tapXPx - centerXPx, tapYPx - centerYPx);
+        if (dist < minDist) {
+          minDist = dist;
+          nearest = s;
+        }
+      }
+    }
+
+    if (nearest) {
+      handlePointerDown(e, nearest.id, 'move');
+    }
+  };
+
   const MOVE_STEP = 0.5; // % per tap
   const moveSelected = (dx: number, dy: number) => {
     if (!selectedId) return;
@@ -430,7 +462,7 @@ export const InteractiveCanvas: React.FC<InteractiveCanvasProps> = ({
         />
 
         {/* 4. Handle Accessories & Stickers Layer (On top of glass reflection) */}
-        <div className="absolute inset-0 pointer-events-auto z-30">
+        <div className="absolute inset-0 pointer-events-auto z-30" onPointerDown={handleStickerLayerPointerDown}>
           {stickers
             .filter((s) => s.category !== 'insert' && s.layer !== 'insert')
             .map((sticker) => {
@@ -439,11 +471,14 @@ export const InteractiveCanvas: React.FC<InteractiveCanvasProps> = ({
               // Size as % of canvas width: 72px/380px≈18.95%, 88px/380px≈23.16%
               const basePct = isHandleAcc ? 23.16 : 18.95;
               const itemWidthPct = basePct * sticker.scale;
+              // Layer order: heart/star/rhinestone (front) > ribbon/handle (mid) > others (back)
+              const categoryLayerBase =
+                ['heart', 'star', 'rhinestone'].includes(sticker.category) ? 300 :
+                isHandleAcc ? 200 : 100;
 
               return (
                 <div
                   key={sticker.id}
-                  onPointerDown={(e) => handlePointerDown(e, sticker.id, 'move')}
                   onClick={(e) => e.stopPropagation()}
                   className={`absolute cursor-move select-none transition-shadow ${
                     isSelected ? 'z-40' : ''
@@ -456,7 +491,7 @@ export const InteractiveCanvas: React.FC<InteractiveCanvasProps> = ({
                     transform: `translate(-50%, -50%) rotate(${sticker.rotation}deg) ${
                       sticker.flipX ? 'scaleX(-1)' : ''
                     }`,
-                    zIndex: isSelected ? 99 : sticker.zIndex,
+                    zIndex: isSelected ? 999 : categoryLayerBase + (sticker.zIndex || 0),
                     opacity: sticker.opacity ?? 1,
                   }}
                 >

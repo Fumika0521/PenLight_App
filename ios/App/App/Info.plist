@@ -64,5 +64,17 @@
 			</array>
 		</dict>
 	</dict>
+	<key>PHPhotoLibraryPreventAutomaticLimitedAccessAlert</key>
+	<true/>
+	<key>GADApplicationIdentifier</key>
+	<string>ca-app-pub-3940256099942544~1458002511</string>
+	<key>NSUserTrackingUsageDescription</key>
+	<string>より良い広告体験のために、端末の広告IDを使用することがあります</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>ステッカー作成のために写真へのアクセスが必要です</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>ステッカー作成のために写真へのアクセスが必要です</string>
+	<key>NSCameraUsageDescription</key>
+	<string>ステッカー作成のために写真へのアクセスが必要です</string>
 </dict>
 </plist>

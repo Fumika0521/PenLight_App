@@ -5,6 +5,7 @@
 @layer base {
   * {
     -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
   }
 
   body {
@@ -21,8 +22,15 @@
   }
 
   button, a, [role="button"], label {
-    touch-action: manipulation;
     cursor: pointer;
+  }
+
+  /* Scrollable containers need pan gestures */
+  .overflow-y-auto, .overflow-y-scroll, .overflow-auto, .overflow-scroll {
+    touch-action: pan-y;
+  }
+  .overflow-x-auto, .overflow-x-scroll {
+    touch-action: pan-x;
   }
 }
 

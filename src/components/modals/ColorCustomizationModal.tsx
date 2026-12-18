@@ -85,7 +85,11 @@ export const ColorCustomizationModal: React.FC<ColorCustomizationModalProps> = (
           {(() => {
             return (
               <div
-                className="w-48 mx-auto relative"
+                className="mx-auto p-3 rounded-3xl bg-white border border-pink-200/60 shadow-sm flex items-center justify-center"
+                style={{ aspectRatio: '36 / 53', maxWidth: '55%' }}
+              >
+              <div
+                className="w-full relative"
                 style={{ aspectRatio: '36 / 53', containerType: 'inline-size' } as React.CSSProperties}
               >
                 {/* 全ペンライトレイヤー（PenlightLayerBox） */}
@@ -129,6 +133,7 @@ export const ColorCustomizationModal: React.FC<ColorCustomizationModalProps> = (
                     );
                   })}
                 </div>
+              </div>
               </div>
             );
           })()}

@@ -1,6 +1,7 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react';
-import { X, ChevronLeft, Loader2, Check, Eraser, Undo2, Paintbrush } from 'lucide-react';
-import { BorderSize } from '../../types';
+import { X, ChevronLeft, Loader2, Check, Eraser, Undo2, Paintbrush, RefreshCw } from 'lucide-react';
+import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
+import { isNative } from '../../lib/platform';
 import { myPartFilterStyle } from './PhotoPartCreatorModal';
 
 type CutShape = 'auto' | 'circle' | 'heart' | 'star' | 'square';
@@ -10,7 +11,7 @@ type Step = 'shape-select' | 'processing' | 'preview';
 interface Props {
   file: File | null;
   onClose: () => void;
-  onAdd: (dataUrl: string, borderSize: BorderSize, hasShadow: boolean) => void;
+  onAdd: (dataUrl: string, hasShadow: boolean) => void;
 }
 
 // ---- Alpha cleanup thresholds (tune here) ----
@@ -188,24 +189,16 @@ async function tryColorRemoval(source: File | Blob): Promise<Blob | null> {
   return new Promise<Blob>((res, rej) => out.toBlob(b => b ? res(b) : rej(), 'image/webp', 0.9));
 }
 
-// ---- UI Constants ----
-
-const BORDER_OPTIONS: { key: BorderSize; label: string }[] = [
-  { key: 'none',   label: 'なし' },
-  { key: 'thin',   label: '細い' },
-  { key: 'normal', label: 'ふつう' },
-  { key: 'thick',  label: '太い' },
-];
-
 // ---- Component ----
 
 export const PhotoStickerModal: React.FC<Props> = ({ file, onClose, onAdd }) => {
   const [step, setStep] = useState<Step>('shape-select');
-  const [borderSize, setBorderSize] = useState<BorderSize>('thin');
   const [hasShadow, setHasShadow] = useState(true);
   const [previewSrc, setPreviewSrc] = useState('');
   const [processedBlob, setProcessedBlob] = useState<Blob | null>(null);
-  const [debugMsg, setDebugMsg] = useState('');
+
+  // Locally managed file (can be updated when user picks a different photo)
+  const [localFile, setLocalFile] = useState<File | null>(null);
 
   // Brush tool state
   const [tool, setTool] = useState<BrushTool>('erase');
@@ -216,21 +209,51 @@ export const PhotoStickerModal: React.FC<Props> = ({ file, onClose, onAdd }) => 
   const isDrawingRef = useRef(false);
   const lastPosRef = useRef<{ x: number; y: number } | null>(null);
   const isProcessingRef = useRef(false);
+  const changeInputRef = useRef<HTMLInputElement>(null);
 
-  // Reset when new file arrives
+  // Sync localFile when prop changes (new modal open)
+  useEffect(() => { setLocalFile(file); }, [file]);
+
+  // Reset when localFile changes
   useEffect(() => {
-    if (!file) return;
-    const url = URL.createObjectURL(file);
+    if (!localFile) return;
+    const url = URL.createObjectURL(localFile);
     setPreviewSrc(url);
     setStep('shape-select');
     setProcessedBlob(null);
-    setBorderSize('thin');
     setHasShadow(true);
     setUndoStack([]);
     origImgDataRef.current = null;
     isProcessingRef.current = false;
     return () => URL.revokeObjectURL(url);
-  }, [file]);
+  }, [localFile]);
+
+  // Pick a different photo from within the modal
+  const handleChangePhoto = useCallback(async () => {
+    if (isNative) {
+      try {
+        const photo = await Camera.getPhoto({
+          source: CameraSource.Photos,
+          resultType: CameraResultType.Uri,
+          quality: 90,
+        });
+        if (!photo.webPath) return;
+        const res = await fetch(photo.webPath);
+        const blob = await res.blob();
+        setLocalFile(new File([blob], 'photo.jpg', { type: 'image/jpeg' }));
+      } catch {
+        // cancelled — ignore
+      }
+    } else {
+      changeInputRef.current?.click();
+    }
+  }, []);
+
+  const handleChangeInputSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (f) setLocalFile(f);
+  };
 
   // Initialize brush canvas when entering preview step
   useEffect(() => {
@@ -253,58 +276,36 @@ export const PhotoStickerModal: React.FC<Props> = ({ file, onClose, onAdd }) => 
   // ---- Process ----
 
   const handleProcess = useCallback(async () => {
-    if (!file || isProcessingRef.current) return;
+    if (!localFile || isProcessingRef.current) return;
     isProcessingRef.current = true;
-    setDebugMsg('');
     setStep('processing');
     try {
       let blob: Blob;
 
       // Step1: 単色背景の高速除去を試みる
-      setDebugMsg('step1: 背景色を検出中...');
-      console.log('[BgRemoval] step1: tryColorRemoval start');
-      const colorBlob = await tryColorRemoval(file);
+      const colorBlob = await tryColorRemoval(localFile);
       if (colorBlob) {
-        console.log('[BgRemoval] step1: colorRemoval OK');
         blob = colorBlob;
       } else {
         // Step2: AIによる背景除去
-        setDebugMsg('step2: AIライブラリ読み込み中...');
-        console.log('[BgRemoval] step2: dynamic import start');
         const { removeBackground } = await import('@imgly/background-removal');
-        console.log('[BgRemoval] step2: import OK');
-
-        setDebugMsg('step3: AI処理中...');
-        console.log('[BgRemoval] step3: removeBackground start, file size=', file.size, 'type=', file.type);
-        const aiPromise = removeBackground(file, {
+        const aiPromise = removeBackground(localFile, {
           output: { format: 'image/png', quality: 1 },
         });
         const timeoutPromise = new Promise<never>((_, rej) =>
           setTimeout(() => rej(new Error('timeout')), 90000)
         );
         const aiBlob = await Promise.race([aiPromise, timeoutPromise]);
-        console.log('[BgRemoval] step3: removeBackground OK, blob size=', aiBlob.size);
-
-        setDebugMsg('step4: 後処理中...');
         blob = await cleanAlpha(aiBlob);
       }
 
       setProcessedBlob(blob);
       setStep('preview');
     } catch (err) {
-      const msg = err instanceof Error ? err.message : JSON.stringify(err) || String(err);
       console.error('[BgRemoval] FAILED:', err);
-      if (err instanceof Error) {
-        console.error('[BgRemoval] message:', err.message);
-        console.error('[BgRemoval] stack:', err.stack);
-      } else {
-        try { console.error('[BgRemoval] JSON:', JSON.stringify(err)); } catch { /* non-serializable */ }
-        console.error('[BgRemoval] typeof:', typeof err);
-      }
-      setDebugMsg(`失敗: ${msg}`);
       // Fallback: show original image so user can manually erase with brush
       try {
-        const blob = await applyShapeMask(file, 'square');
+        const blob = await applyShapeMask(localFile, 'square');
         setProcessedBlob(blob);
         setStep('preview');
       } catch {
@@ -313,7 +314,7 @@ export const PhotoStickerModal: React.FC<Props> = ({ file, onClose, onAdd }) => 
     } finally {
       isProcessingRef.current = false;
     }
-  }, [file]);
+  }, [localFile]);
 
   // ---- Brush helpers ----
 
@@ -434,16 +435,24 @@ export const PhotoStickerModal: React.FC<Props> = ({ file, onClose, onAdd }) => 
     const canvas = canvasRef.current;
     if (!canvas) return;
     const dataUrl = canvas.toDataURL('image/webp', 0.88);
-    onAdd(dataUrl, borderSize, hasShadow);
+    onAdd(dataUrl, hasShadow);
     onClose();
   };
 
-  if (!file) return null;
+  if (!localFile) return null;
 
   return (
     <div className="absolute inset-0 z-[200] bg-white flex flex-col overflow-hidden">
+      {/* Hidden file input for web photo change */}
+      <input
+        ref={changeInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={handleChangeInputSelect}
+      />
       {/* Header */}
-      <div className="flex items-center justify-between px-4 pt-11 pb-3 border-b border-pink-100 shrink-0">
+      <div className="relative z-10 flex items-center justify-between px-4 pt-11 pb-3 border-b border-pink-100 shrink-0 bg-white">
         {step === 'preview' ? (
           <button onClick={() => setStep('shape-select')} className="p-2 text-slate-500 hover:text-pink-500">
             <ChevronLeft className="w-6 h-6" />
@@ -459,8 +468,8 @@ export const PhotoStickerModal: React.FC<Props> = ({ file, onClose, onAdd }) => 
 
       {/* ---- STEP: shape-select ---- */}
       {step === 'shape-select' && (
-        <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5">
-          <div className="w-40 h-40 mx-auto rounded-2xl border border-pink-100 overflow-hidden bg-slate-50 flex items-center justify-center">
+        <div className="absolute inset-0 flex flex-col items-center justify-center px-5 gap-5">
+          <div className="w-64 h-64 mx-auto rounded-2xl border border-pink-100 overflow-hidden bg-slate-50 flex items-center justify-center">
             {previewSrc && <img src={previewSrc} alt="選択した写真" className="w-full h-full object-contain" />}
           </div>
 
@@ -477,24 +486,32 @@ export const PhotoStickerModal: React.FC<Props> = ({ file, onClose, onAdd }) => 
           >
             切り抜く
           </button>
+
+          <button
+            onClick={handleChangePhoto}
+            className="w-full py-3 border border-slate-200 text-slate-500 font-bold text-sm rounded-full transition active:scale-95 flex items-center justify-center gap-2"
+          >
+            <RefreshCw className="w-4 h-4" />
+            写真を変更する
+          </button>
         </div>
       )}
 
       {/* ---- STEP: processing ---- */}
       {step === 'processing' && (
-        <div className="flex-1 flex flex-col items-center justify-center gap-4 px-5">
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 px-5">
           <Loader2 className="w-12 h-12 text-pink-400 animate-spin" />
           <div className="text-center space-y-1">
             <p className="font-extrabold text-slate-700">背景を切り抜いています…</p>
-            <p className="text-xs text-slate-500">初回はAIモデルの読み込みで少し時間がかかります</p>
-            {debugMsg && <p className="text-xs text-slate-400 font-mono mt-2">{debugMsg}</p>}
+            <p className="text-xs text-slate-600">初回は読み込みで少し時間がかかります</p>
+            <p className="text-xs text-slate-600 mt-1">切り取り精度は写真によって異なります</p>
           </div>
         </div>
       )}
 
       {/* ---- STEP: preview ---- */}
       {step === 'preview' && (
-        <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
+        <div className="absolute inset-0 flex flex-col justify-center px-4 py-4 gap-3">
           {/* Canvas preview with checkerboard bg */}
           <div
             className="rounded-2xl overflow-hidden mx-auto border border-pink-100 relative"
@@ -512,7 +529,7 @@ export const PhotoStickerModal: React.FC<Props> = ({ file, onClose, onAdd }) => 
                 margin: '0 auto',
                 touchAction: 'none',
                 cursor: tool === 'erase' ? 'cell' : 'crosshair',
-                filter: myPartFilterStyle(borderSize, hasShadow) || undefined,
+                filter: myPartFilterStyle('none', hasShadow) || undefined,
               }}
               onPointerDown={handlePointerDown}
               onPointerMove={handlePointerMove}
@@ -544,7 +561,7 @@ export const PhotoStickerModal: React.FC<Props> = ({ file, onClose, onAdd }) => 
                       : 'border-slate-200 text-slate-600 bg-white'
                   }`}
                 >
-                  <Paintbrush className="w-3 h-3" /> 戻す
+                  <Paintbrush className="w-3 h-3" /> 修復する
                 </button>
               </div>
               {/* Undo */}
@@ -553,49 +570,36 @@ export const PhotoStickerModal: React.FC<Props> = ({ file, onClose, onAdd }) => 
                 disabled={undoStack.length <= 1}
                 className="py-1.5 px-2.5 rounded-xl border border-slate-200 bg-white text-slate-600 disabled:opacity-30 transition flex items-center gap-1 text-xs font-bold"
               >
-                <Undo2 className="w-3 h-3" />
+                <Undo2 className="w-4 h-4" />
               </button>
             </div>
 
             {/* Brush size */}
-            <div className="flex items-center gap-1.5">
-              <span className="text-[11px] text-slate-500 font-bold mr-1">太さ</span>
-              {BRUSH_SIZES.map((s) => (
-                <button
-                  key={s}
-                  onClick={() => setBrushSize(s)}
-                  className={`w-8 h-8 rounded-xl border-2 flex items-center justify-center transition-all ${
-                    brushSize === s
-                      ? 'border-pink-400 bg-pink-50'
-                      : 'border-slate-200 bg-white'
-                  }`}
-                >
-                  <div
-                    className="rounded-full bg-slate-500"
-                    style={{ width: s === 16 ? 6 : s === 36 ? 10 : 15, height: s === 16 ? 6 : s === 36 ? 10 : 15 }}
-                  />
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Border picker */}
-          <div>
-            <p className="text-xs font-bold text-slate-700 mb-1.5">白いふち</p>
-            <div className="grid grid-cols-4 gap-2">
-              {BORDER_OPTIONS.map((opt) => (
-                <button
-                  key={opt.key}
-                  onClick={() => setBorderSize(opt.key)}
-                  className={`py-2 rounded-xl border-2 text-xs font-bold transition-all ${
-                    borderSize === opt.key
-                      ? 'border-pink-400 bg-pink-50 text-pink-600'
-                      : 'border-slate-200 text-slate-600'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
+            <div className="flex items-center gap-2">
+              <div className="flex-1 flex items-center justify-center gap-1.5">
+                <span className="text-[11px] text-slate-500 font-bold shrink-0 w-6 text-center">太さ</span>
+                {BRUSH_SIZES.map((s) => (
+                  <button
+                    key={s}
+                    onClick={() => setBrushSize(s)}
+                    className={`w-8 h-8 rounded-xl border-2 flex items-center justify-center transition-all ${
+                      brushSize === s
+                        ? 'border-pink-400 bg-pink-50'
+                        : 'border-slate-200 bg-white'
+                    }`}
+                  >
+                    <div
+                      className="rounded-full bg-slate-500"
+                      style={{ width: s === 16 ? 6 : s === 36 ? 10 : 15, height: s === 16 ? 6 : s === 36 ? 10 : 15 }}
+                    />
+                  </button>
+                ))}
+                <div className="w-6 shrink-0" />
+              </div>
+              {/* Spacer matching undo button width */}
+              <div className="py-1.5 px-2.5 invisible" aria-hidden="true">
+                <Undo2 className="w-4 h-4" />
+              </div>
             </div>
           </div>
 

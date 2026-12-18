@@ -1,4 +1,6 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useCallback } from 'react';
+import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
+import { isNative } from '../../lib/platform';
 import {
   STICKER_CATALOG,
   StickerDef,
@@ -67,6 +69,40 @@ export const PartsPickerPanel: React.FC<PartsPickerPanelProps> = ({
   const photoInputRef = useRef<HTMLInputElement>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
 
+  const processPhotoDataUrl = useCallback((dataUrl: string) => {
+    const img = new Image();
+    img.onerror = () => {
+      setPhotoError('この写真は読み込めませんでした。別の写真を選んでね！');
+    };
+    img.onload = () => {
+      const MAX = 1600;
+      let { width, height } = img;
+      if (width === 0 || height === 0) {
+        setPhotoError('この写真は読み込めませんでした。別の写真を選んでね！');
+        return;
+      }
+      if (width > MAX || height > MAX) {
+        if (width >= height) { height = Math.round(height * MAX / width); width = MAX; }
+        else { width = Math.round(width * MAX / height); height = MAX; }
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        setPhotoError('この写真は読み込めませんでした。別の写真を選んでね！');
+        return;
+      }
+      ctx.drawImage(img, 0, 0, width, height);
+      canvas.toBlob((blob) => {
+        if (blob && onOpenPhotoSticker) {
+          onOpenPhotoSticker(new File([blob], 'photo.jpg', { type: 'image/jpeg' }));
+        }
+      }, 'image/jpeg', 0.9);
+    };
+    img.src = dataUrl;
+  }, [onOpenPhotoSticker]);
+
   const handlePhotoFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     // Clear value so the same file can be selected again next time
@@ -76,49 +112,56 @@ export const PartsPickerPanel: React.FC<PartsPickerPanelProps> = ({
 
     const reader = new FileReader();
     reader.onerror = () => {
-      setPhotoError('この写真は読み込めませんでした。別の写真を選んでね');
+      setPhotoError('この写真は読み込めませんでした。別の写真を選んでね！');
     };
     reader.onload = (ev) => {
       const dataUrl = ev.target?.result as string;
       if (!dataUrl) {
-        setPhotoError('この写真は読み込めませんでした。別の写真を選んでね');
+        setPhotoError('この写真は読み込めませんでした。別の写真を選んでね！');
         return;
       }
-      // Resize to max 1600px on the longer side (handles large JPEGs and HEIC converted by browser)
-      const img = new Image();
-      img.onerror = () => {
-        setPhotoError('この写真は読み込めませんでした。別の写真を選んでね');
-      };
-      img.onload = () => {
-        const MAX = 1600;
-        let { width, height } = img;
-        if (width === 0 || height === 0) {
-          setPhotoError('この写真は読み込めませんでした。別の写真を選んでね');
-          return;
-        }
-        if (width > MAX || height > MAX) {
-          if (width >= height) { height = Math.round(height * MAX / width); width = MAX; }
-          else { width = Math.round(width * MAX / height); height = MAX; }
-        }
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          setPhotoError('この写真は読み込めませんでした。別の写真を選んでね');
-          return;
-        }
-        ctx.drawImage(img, 0, 0, width, height);
-        canvas.toBlob((blob) => {
-          if (blob && onOpenPhotoSticker) {
-            onOpenPhotoSticker(new File([blob], 'photo.jpg', { type: 'image/jpeg' }));
-          }
-        }, 'image/jpeg', 0.9);
-      };
-      img.src = dataUrl;
+      processPhotoDataUrl(dataUrl);
     };
     reader.readAsDataURL(file);
   };
+
+  const handlePickPhoto = useCallback(async () => {
+    setPhotoError(null);
+    if (isNative) {
+      try {
+        // Check current status first — only call requestPermissions when not yet determined
+        const current = await Camera.checkPermissions();
+        let photosStatus = current.photos;
+        if (photosStatus === 'prompt' || photosStatus === 'prompt-with-rationale') {
+          const perms = await Camera.requestPermissions({ permissions: ['photos'] });
+          photosStatus = perms.photos;
+        }
+        if (photosStatus === 'denied') {
+          setPhotoError('設定アプリから写真へのアクセスを許可してください');
+          return;
+        }
+        const photo = await Camera.getPhoto({
+          source: CameraSource.Photos,
+          resultType: CameraResultType.DataUrl,
+          quality: 90,
+          width: 1600,
+          height: 1600,
+        });
+        if (photo.dataUrl && onOpenPhotoSticker) {
+          const res = await fetch(photo.dataUrl);
+          const blob = await res.blob();
+          onOpenPhotoSticker(new File([blob], 'photo.jpg', { type: 'image/jpeg' }));
+        }
+      } catch (err: unknown) {
+        if (err instanceof Error && err.message.toLowerCase().includes('denied')) {
+          setPhotoError('設定アプリから写真へのアクセスを許可してください');
+        }
+        // cancelled → no message
+      }
+    } else {
+      photoInputRef.current?.click();
+    }
+  }, [onOpenPhotoSticker]);
 
   // Panel thumbnail display scale per category.
   // Baseline = スワロフスキーハート (heart_*.png, geomean fill 88.9%).
@@ -560,9 +603,8 @@ export const PartsPickerPanel: React.FC<PartsPickerPanelProps> = ({
               onChange={handlePhotoFileSelect}
             />
 
-            {/* Button calls click() synchronously so iOS photo library sheet opens */}
             <button
-              onClick={() => photoInputRef.current?.click()}
+              onClick={handlePickPhoto}
               className="w-full py-2 px-3 bg-white hover:bg-pink-50 border border-pink-200 text-pink-600 rounded-xl font-bold flex items-center justify-center gap-2 shadow-xs transition active:scale-95"
             >
               <ImageIcon className="w-4 h-4" />

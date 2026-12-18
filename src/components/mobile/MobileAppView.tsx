@@ -11,6 +11,7 @@ import { PhotoStickerModal } from '../modals/PhotoStickerModal';
 import { PenlightLayerBox, toDisplayColor } from '../penlight/PenlightLayerBox';
 import { INSERT_DEFAULTS } from '../../lib/insertDefaults';
 import { MENU_COLORS, menuActiveBg, PHONE_BG_GRADIENT, APP_BG_CLASS } from '../../lib/uiConstants';
+import { showInterstitialAd } from '../../lib/admob';
 import { InteractiveCanvas } from '../canvas/InteractiveCanvas';
 import { PartsPickerPanel } from '../panels/PartsPickerPanel';
 import { BaseSelectionModal } from '../modals/BaseSelectionModal';
@@ -209,13 +210,13 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
             style={{ paddingTop: nativeMode ? '7dvh' : '4rem' }}
           >
             <h1
-              className="font-cursive text-transparent bg-clip-text bg-gradient-to-r from-pink-400 via-rose-400 to-blue-400 font-bold pb-2"
-              style={{ fontSize: nativeMode ? 'clamp(3.4rem, 15vw, 3.75rem)' : '3.75rem' }}
+              className="font-cursive text-transparent bg-clip-text bg-gradient-to-r from-pink-400 via-rose-400 to-blue-400 font-bold pb-0"
+              style={{ fontSize: nativeMode ? 'clamp(4.5rem, 18vw, 5.5rem)' : '5.5rem' }}
             >
               Light Deco ♡
             </h1>
-            <p className="text-base text-pink-400 font-bold mt-0.5" style={{ letterSpacing: '0.15em', marginRight: '-0.15em' }}>
-              ペンライトデコアプリ
+            <p className="text-base text-pink-400 font-bold mt-0" style={{ letterSpacing: '0.15em', marginRight: '-0.15em' }}>
+              ペンライトをデコろう！
             </p>
           </div>
           {/* Penlight — flex-1 min-h-0 で残りの高さに収まる、overflow visible で光を外に出す */}
@@ -535,7 +536,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
 
       {/* Center Interactive Canvas — tap to close open panel */}
       <div
-        className="flex-1 min-h-0 p-2 bg-gradient-to-b from-pink-50/60 to-blue-50/40"
+        className="flex-1 min-h-0"
         onClick={() => setActivePanel(null)}
       >
         <div className="relative w-full h-full overflow-hidden rounded-3xl border border-pink-200/60 bg-white shadow-sm flex items-center justify-center">
@@ -725,7 +726,10 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
         config={config}
         stickers={stickers}
         onExportImage={onExportImage}
-        onSaveToGallery={onSaveCompleteDesign}
+        onSaveToGallery={async () => {
+          onSaveCompleteDesign?.();
+          await showInterstitialAd();
+        }}
         onGoToGallery={() => {
           setIsCompleteOpen(false);
           setIsEditorGalleryOpen(true);
@@ -737,7 +741,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
       <PhotoStickerModal
         file={photoStickerFile}
         onClose={() => setPhotoStickerFile(null)}
-        onAdd={(dataUrl, borderSize, hasShadow) => {
+        onAdd={(dataUrl, hasShadow) => {
           onAddSticker({
             name: '写真ステッカー',
             category: 'mypart',
@@ -747,7 +751,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
             rotation: 0,
             type: 'photo',
             imageUrl: dataUrl,
-            borderSize,
+            borderSize: 'none',
             hasShadow,
             opacity: 1,
           });
@@ -783,7 +787,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
       {showBackConfirm && (
         <div className="absolute inset-0 z-[70] bg-black/40 flex items-center justify-center px-5">
           <div className="bg-white rounded-3xl p-5 shadow-2xl w-full">
-            <p className="font-extrabold text-slate-800 text-sm text-center mb-5">はじめの画面に戻りますか？</p>
+            <p className="font-extrabold text-slate-800 text-sm text-center mb-5">ホーム画面に戻りますか？</p>
             <div className="flex gap-2">
               <button
                 onClick={() => setShowBackConfirm(false)}

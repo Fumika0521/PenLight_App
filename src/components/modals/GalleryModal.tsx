@@ -101,10 +101,10 @@ export const GalleryModal: React.FC<GalleryModalProps> = ({
           if (filtered.length === 0) return (
             <div className="text-center py-12">
               <Sparkles className="w-8 h-8 mx-auto mb-2 text-pink-300" />
-              <p className="font-bold text-sm text-slate-600">
+              <p className="font-bold text-sm text-slate-700">
                 {activeTab === 'complete' ? '完成したデザインはありません' : '下書きはありません'}
               </p>
-              <p className="text-xs text-slate-400 mt-1">
+              <p className="text-xs text-slate-600 mt-1">
                 {activeTab === 'complete'
                   ? '完成！画面の「保存」ボタンから保存できます♡'
                   : '編集画面の「下書き保存」ボタンから保存できます♡'}
@@ -293,7 +293,7 @@ export const GalleryModal: React.FC<GalleryModalProps> = ({
                 onClick={() => { setShowNavDialog(false); onClose(); }}
                 className="w-full py-3 bg-gradient-to-r from-pink-400 via-rose-400 to-pink-500 text-white font-extrabold text-sm rounded-full shadow-cute transition active:scale-95"
               >
-                作業画面に戻る
+                編集画面へ
               </button>
               <button
                 onClick={() => { setShowNavDialog(false); (onGoHome ?? onClose)(); }}
