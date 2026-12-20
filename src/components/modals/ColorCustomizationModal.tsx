@@ -100,12 +100,13 @@ export const ColorCustomizationModal: React.FC<ColorCustomizationModalProps> = (
                   {stickers.filter(s => s.category !== 'insert' && s.layer !== 'insert').map(s => {
                     const isHandle = s.category === 'handle' || s.layer === 'handle';
                     const widthPct = (isHandle ? HANDLE_BASE_PCT : STICKER_BASE_PCT) * s.scale;
+                    const categoryLayerBase = ['heart', 'star', 'rhinestone'].includes(s.category) ? 300 : isHandle ? 200 : 100;
                     return (
                       <div key={s.id} className="absolute" style={{
                         left: `${s.x}%`, top: `${s.y}%`,
                         width: `${widthPct}%`, aspectRatio: '1 / 1',
                         transform: `translate(-50%, -50%) rotate(${s.rotation}deg)${s.flipX ? ' scaleX(-1)' : ''}`,
-                        zIndex: s.zIndex, opacity: s.opacity ?? 1,
+                        zIndex: categoryLayerBase + (s.zIndex || 0), opacity: s.opacity ?? 1,
                       }}>
                         {(s.type === '3d-png' || s.type === 'preset') && (
                           <StickerSVG svgKey={s.svgKey || ''} imagePath={s.imageUrl} customColor={s.color} className="w-full h-full drop-shadow-md" />

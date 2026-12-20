@@ -129,6 +129,8 @@ export const CompleteModal: React.FC<CompleteModalProps> = ({
               <div className="absolute inset-0 z-30">
                 {stickers.filter(s => s.layer !== 'insert' && s.category !== 'insert').map((s) => {
                   const itemSize = 54 * s.scale;
+                  const isHandleS = s.category === 'handle' || s.layer === 'handle';
+                  const categoryLayerBase = ['heart', 'star', 'rhinestone'].includes(s.category) ? 300 : isHandleS ? 200 : 100;
                   return (
                     <div
                       key={`comp-${s.id}`}
@@ -139,7 +141,7 @@ export const CompleteModal: React.FC<CompleteModalProps> = ({
                         width: `${itemSize}px`,
                         height: `${itemSize}px`,
                         transform: `translate(-50%, -50%) rotate(${s.rotation}deg)${s.flipX ? ' scaleX(-1)' : ''}`,
-                        zIndex: s.zIndex,
+                        zIndex: categoryLayerBase + (s.zIndex || 0),
                         opacity: s.opacity ?? 1,
                       }}
                     >
@@ -183,7 +185,7 @@ export const CompleteModal: React.FC<CompleteModalProps> = ({
         <div className="p-4 pt-1 space-y-2">
           {/* Save toast */}
           {isSaved && (
-            <div className="flex items-center justify-center gap-1.5 py-1 text-xs font-bold text-green-600 animate-fade-in">
+            <div className="flex items-center justify-center gap-1.5 py-1 text-xs font-bold text-pink-500 animate-fade-in">
               <Check className="w-3.5 h-3.5" />
               保存しました！
             </div>

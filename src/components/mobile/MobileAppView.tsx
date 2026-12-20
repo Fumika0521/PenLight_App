@@ -12,6 +12,8 @@ import { PenlightLayerBox, toDisplayColor } from '../penlight/PenlightLayerBox';
 import { INSERT_DEFAULTS } from '../../lib/insertDefaults';
 import { MENU_COLORS, menuActiveBg, PHONE_BG_GRADIENT, APP_BG_CLASS } from '../../lib/uiConstants';
 import { showInterstitialAd } from '../../lib/admob';
+import { isNative } from '../../lib/platform';
+import { storageGet, storageSet } from '../../lib/storage';
 import { InteractiveCanvas } from '../canvas/InteractiveCanvas';
 import { PartsPickerPanel } from '../panels/PartsPickerPanel';
 import { BaseSelectionModal } from '../modals/BaseSelectionModal';
@@ -153,18 +155,30 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
   const [showSaveToast, setShowSaveToast] = useState(false);
   const [isPhotoPartCreatorOpen, setIsPhotoPartCreatorOpen] = useState(false);
   const [photoStickerFile, setPhotoStickerFile] = useState<File | null>(null);
+  // addedTexts: web=synchronous localStorage / native=async Filesystem
   const [addedTexts, setAddedTexts] = useState<{ text: string; color: string }[]>(() => {
+    if (isNative) return []; // loaded async below
     try {
       const stored = localStorage.getItem('lightdeco_added_texts_v1');
       if (stored) return JSON.parse(stored);
     } catch { /* ignore */ }
     return [];
   });
+  // native: load from Filesystem after mount (textsLoadedRef prevents premature writes)
+  const textsLoadedRef = React.useRef(!isNative);
+  useEffect(() => {
+    if (!isNative) return;
+    storageGet('lightdeco_added_texts_v1').then((stored) => {
+      textsLoadedRef.current = true;
+      if (stored) {
+        try { setAddedTexts(JSON.parse(stored)); } catch { /* ignore */ }
+      }
+    }).catch(() => { textsLoadedRef.current = true; });
+  }, []);
 
   useEffect(() => {
-    try {
-      localStorage.setItem('lightdeco_added_texts_v1', JSON.stringify(addedTexts));
-    } catch { /* ignore */ }
+    if (!textsLoadedRef.current) return;
+    storageSet('lightdeco_added_texts_v1', JSON.stringify(addedTexts)).catch(() => {});
   }, [addedTexts]);
   const [showBackConfirm, setShowBackConfirm] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -380,10 +394,10 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                 return (
                   <div
                     key={item.key}
-                    onClick={() => setSelectedInsert(isSelected ? null : item.key)}
+                    onPointerDown={() => setSelectedInsert(isSelected ? null : item.key)}
                     onMouseEnter={() => setHoveredInsert(item.key)}
                     onMouseLeave={() => setHoveredInsert(null)}
-                    className={`relative flex flex-col items-center px-3 py-4 rounded-3xl border-2 cursor-pointer transition-all bg-white ${
+                    className={`relative flex flex-col items-center px-3 py-4 rounded-3xl border-2 cursor-pointer bg-white ${
                       isSelected ? 'border-pink-400 shadow-cute' : 'border-slate-100 hover:border-pink-200 shadow-sm'
                     }`}
                   >
@@ -393,7 +407,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                       </div>
                     )}
                     <div
-                      className="w-28 h-20 overflow-hidden rounded-2xl flex items-center justify-center shadow-md transition-all duration-300"
+                      className="w-28 h-20 overflow-hidden rounded-2xl flex items-center justify-center shadow-md transition-colors duration-150"
                       style={{
                         background: (isSelected || hoveredInsert === item.key)
                           ? `radial-gradient(circle, rgba(${displayRgb},0.80) 0%, rgba(${displayRgb},0.40) 65%, transparent 100%)`
@@ -414,10 +428,10 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                 const isSelected = selectedInsert === item.key;
                 return (
                   <div
-                    onClick={() => setSelectedInsert(isSelected ? null : item.key)}
+                    onPointerDown={() => setSelectedInsert(isSelected ? null : item.key)}
                     onMouseEnter={() => setHoveredInsert(item.key)}
                     onMouseLeave={() => setHoveredInsert(null)}
-                    className={`relative flex flex-col items-center px-3 py-4 rounded-3xl border-2 cursor-pointer transition-all w-[calc(50%-6px)] bg-white ${
+                    className={`relative flex flex-col items-center px-3 py-4 rounded-3xl border-2 cursor-pointer w-[calc(50%-6px)] bg-white ${
                       isSelected ? 'border-pink-400 shadow-cute' : 'border-slate-100 hover:border-pink-200 shadow-sm'
                     }`}
                   >
@@ -427,7 +441,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                       </div>
                     )}
                     <div
-                      className="w-28 h-20 overflow-hidden rounded-2xl flex items-center justify-center shadow-md transition-all duration-300"
+                      className="w-28 h-20 overflow-hidden rounded-2xl flex items-center justify-center shadow-md transition-colors duration-150"
                       style={{
                         background: (isSelected || hoveredInsert === item.key)
                           ? `radial-gradient(circle, rgba(${displayRgb},0.80) 0%, rgba(${displayRgb},0.40) 65%, transparent 100%)`
@@ -564,7 +578,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
           <div className="px-4 py-2.5 border-b border-pink-100 flex items-center justify-between shrink-0">
             <h3 className="font-extrabold text-sm text-slate-700">
               {activePanel === 'insert' ? 'ドームの中身を選ぼう♡' :
-               activePanel === 'parts' && partsInitialCategory === 'text' ? '好きな言葉を飾ろう♡' :
+               activePanel === 'parts' && partsInitialCategory === 'text' ? '好きな文字を飾ろう♡' :
                activePanel === 'parts' && partsInitialCategory === 'photo' ? 'お気に入りの写真でデコろう♡' :
                activePanel === 'parts' ? 'パーツを選んでデコろう♡' : ''}
             </h3>
@@ -594,7 +608,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                       className="flex flex-col items-center px-3 py-4 rounded-3xl border-2 border-slate-100 hover:border-pink-300 bg-white transition-all active:scale-95"
                     >
                       <div
-                        className="w-28 h-20 overflow-hidden rounded-2xl flex items-center justify-center transition-all duration-300"
+                        className="w-28 h-20 overflow-hidden rounded-2xl flex items-center justify-center transition-colors duration-150"
                         style={{
                           background: (hoveredEditorInsert === item.key || activeInsertKey === item.key)
                             ? `radial-gradient(circle, rgba(${displayRgb},0.80) 0%, rgba(${displayRgb},0.40) 65%, transparent 100%)`
@@ -619,7 +633,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                     className="flex flex-col items-center px-3 py-4 rounded-3xl border-2 border-slate-100 hover:border-pink-300 bg-white transition-all active:scale-95 w-[calc(50%-6px)]"
                   >
                     <div
-                      className="w-28 h-20 overflow-hidden rounded-2xl flex items-center justify-center transition-all duration-300"
+                      className="w-28 h-20 overflow-hidden rounded-2xl flex items-center justify-center transition-colors duration-150"
                       style={{
                         background: (hoveredEditorInsert === 'empty-glass' || activeInsertKey === 'empty-glass')
                           ? `radial-gradient(circle, rgba(${displayRgb},0.80) 0%, rgba(${displayRgb},0.40) 65%, transparent 100%)`

@@ -271,8 +271,8 @@ export const PartsPickerPanel: React.FC<PartsPickerPanelProps> = ({
           {categories.map((cat) => (
             <button
               key={cat.id}
-              onClick={() => setSelectedCategory(cat.id)}
-              className={`px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap transition-all ${
+              onPointerDown={() => setSelectedCategory(cat.id)}
+              className={`px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap transition-colors ${
                 selectedCategory === cat.id
                   ? 'bg-gradient-to-r from-pink-400 to-rose-400 text-white shadow-xs scale-105'
                   : 'bg-pink-50/80 text-pink-600 hover:bg-pink-100'

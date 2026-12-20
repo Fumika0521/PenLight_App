@@ -94,6 +94,8 @@ export const LivePreviewCard: React.FC<LivePreviewCardProps> = ({
             {stickers.map((s) => {
               const baseSize = 48; // smaller scale
               const itemSize = baseSize * s.scale;
+              const isHandleLP = s.category === 'handle' || s.layer === 'handle';
+              const categoryLayerBase = ['heart', 'star', 'rhinestone'].includes(s.category) ? 300 : isHandleLP ? 200 : 100;
               return (
                 <div
                   key={`prev-${s.id}`}
@@ -106,7 +108,7 @@ export const LivePreviewCard: React.FC<LivePreviewCardProps> = ({
                     transform: `translate(-50%, -50%) rotate(${s.rotation}deg) ${
                       s.flipX ? 'scaleX(-1)' : ''
                     }`,
-                    zIndex: s.zIndex,
+                    zIndex: categoryLayerBase + (s.zIndex || 0),
                     opacity: s.opacity ?? 1,
                   }}
                 >

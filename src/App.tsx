@@ -5,7 +5,8 @@ import {
   SavedProject,
   MyPart
 } from './types';
-import { getAllMyParts, deleteMyPart } from './lib/myPartsDB';
+import { getAllMyParts, deleteMyPart, getAllMyPartsFromIDB } from './lib/myPartsDB';
+import { storageGet, storageSet, storageRemove } from './lib/storage';
 import { INSERT_DEFAULTS } from './lib/insertDefaults';
 import { APP_BG_CLASS } from './lib/uiConstants';
 import { isNative } from './lib/platform';
@@ -153,8 +154,9 @@ export const App: React.FC = () => {
   ]);
   const [historyIndex, setHistoryIndex] = useState<number>(0);
 
-  // Saved Projects in LocalStorage
+  // Saved Projects — web: synchronous localStorage / native: async Filesystem
   const [savedProjects, setSavedProjects] = useState<SavedProject[]>(() => {
+    if (isNative) return []; // loaded async in useEffect below
     try {
       const stored = localStorage.getItem('lightdeco_saved_projects_v3');
       if (stored) return JSON.parse(stored);
@@ -180,8 +182,9 @@ export const App: React.FC = () => {
   historyRef.current = history;
   historyIndexRef.current = historyIndex;
 
-  // Draft prompt: set on init if a saved draft with stickers exists
+  // Draft prompt — web: synchronous localStorage / native: async Filesystem
   const [draftPrompt, setDraftPrompt] = useState<{ config: PenlightConfig; stickers: StickerItem[] } | null>(() => {
+    if (isNative) return null; // loaded async in useEffect below
     try {
       const stored = localStorage.getItem('lightdeco_draft_v1');
       if (stored) {
@@ -191,6 +194,55 @@ export const App: React.FC = () => {
     } catch { /* ignore */ }
     return null;
   });
+
+  // Native: 初回起動時に localStorage / IndexedDB → Filesystem へマイグレーション後、データをロード
+  useEffect(() => {
+    if (!isNative) return;
+
+    async function initNativeStorage() {
+      const migrated = localStorage.getItem('lightdeco_fs_migrated_v1');
+      if (!migrated) {
+        // saved projects
+        const lsProjects = localStorage.getItem('lightdeco_saved_projects_v3');
+        if (lsProjects) await storageSet('lightdeco_saved_projects_v3', lsProjects);
+
+        // draft
+        const lsDraft = localStorage.getItem('lightdeco_draft_v1');
+        if (lsDraft) await storageSet('lightdeco_draft_v1', lsDraft);
+
+        // text suggestions
+        const lsTexts = localStorage.getItem('lightdeco_added_texts_v1');
+        if (lsTexts) await storageSet('lightdeco_added_texts_v1', lsTexts);
+
+        // MyParts: IndexedDB → Filesystem
+        try {
+          const idbParts = await getAllMyPartsFromIDB();
+          if (idbParts.length > 0) {
+            await storageSet('myparts', JSON.stringify(idbParts));
+          }
+        } catch { /* ignore */ }
+
+        localStorage.setItem('lightdeco_fs_migrated_v1', '1');
+      }
+
+      // Load saved projects
+      const projectsStr = await storageGet('lightdeco_saved_projects_v3');
+      if (projectsStr) {
+        try { setSavedProjects(JSON.parse(projectsStr)); } catch { /* ignore */ }
+      }
+
+      // Load draft prompt
+      const draftStr = await storageGet('lightdeco_draft_v1');
+      if (draftStr) {
+        try {
+          const parsed = JSON.parse(draftStr);
+          if (parsed?.stickers?.length > 0) setDraftPrompt(parsed);
+        } catch { /* ignore */ }
+      }
+    }
+
+    initNativeStorage().catch(console.error);
+  }, []);
 
   useEffect(() => {
     if (window.innerWidth < 768) {
@@ -206,9 +258,7 @@ export const App: React.FC = () => {
     }
     if (draftTimerRef.current) clearTimeout(draftTimerRef.current);
     draftTimerRef.current = setTimeout(() => {
-      try {
-        localStorage.setItem('lightdeco_draft_v1', JSON.stringify({ config, stickers }));
-      } catch { /* ignore */ }
+      storageSet('lightdeco_draft_v1', JSON.stringify({ config, stickers })).catch(() => {});
     }, 2000);
     return () => {
       if (draftTimerRef.current) clearTimeout(draftTimerRef.current);
@@ -364,7 +414,7 @@ export const App: React.FC = () => {
     };
     const updated = [newProject, ...savedProjects];
     setSavedProjects(updated);
-    localStorage.setItem('lightdeco_saved_projects_v3', JSON.stringify(updated));
+    storageSet('lightdeco_saved_projects_v3', JSON.stringify(updated)).catch(() => {});
   };
 
   const handleSaveCompleteDesign = () => {
@@ -379,8 +429,8 @@ export const App: React.FC = () => {
     };
     const updated = [newProject, ...savedProjects];
     setSavedProjects(updated);
-    localStorage.setItem('lightdeco_saved_projects_v3', JSON.stringify(updated));
-    localStorage.removeItem('lightdeco_draft_v1');
+    storageSet('lightdeco_saved_projects_v3', JSON.stringify(updated)).catch(() => {});
+    storageRemove('lightdeco_draft_v1').catch(() => {});
   };
 
   const handleLoadProject = (project: SavedProject) => {
@@ -405,13 +455,13 @@ export const App: React.FC = () => {
   const handleDeleteProject = (id: string) => {
     const updated = savedProjects.filter((p) => p.id !== id);
     setSavedProjects(updated);
-    localStorage.setItem('lightdeco_saved_projects_v3', JSON.stringify(updated));
+    storageSet('lightdeco_saved_projects_v3', JSON.stringify(updated)).catch(() => {});
   };
 
   const handleRenameProject = (id: string, newName: string) => {
     const updated = savedProjects.map((p) => p.id === id ? { ...p, name: newName } : p);
     setSavedProjects(updated);
-    localStorage.setItem('lightdeco_saved_projects_v3', JSON.stringify(updated));
+    storageSet('lightdeco_saved_projects_v3', JSON.stringify(updated)).catch(() => {});
   };
 
   const handleNewDeco = () => {
@@ -537,7 +587,7 @@ export const App: React.FC = () => {
                 続きから
               </button>
               <button
-                onClick={() => { localStorage.removeItem('lightdeco_draft_v1'); setDraftPrompt(null); }}
+                onClick={() => { storageRemove('lightdeco_draft_v1').catch(() => {}); setDraftPrompt(null); }}
                 className="flex-1 py-3 border border-slate-200 text-slate-600 font-bold rounded-full transition hover:bg-slate-50 active:scale-95"
               >
                 新しく作る

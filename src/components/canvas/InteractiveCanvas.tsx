@@ -209,6 +209,14 @@ export const InteractiveCanvas: React.FC<InteractiveCanvasProps> = ({
     }
   };
 
+  // iOS cancels pointer events (e.g. when scroll starts) — must reset drag state
+  const handlePointerCancel = () => {
+    if (activeDrag) {
+      setActiveDrag(null);
+      onCommitSticker?.();
+    }
+  };
+
   const handleCanvasClick = () => {
     onSelectSticker(null);
   };
@@ -353,6 +361,7 @@ export const InteractiveCanvas: React.FC<InteractiveCanvasProps> = ({
         onClick={handleCanvasClick}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerCancel}
         className={`relative h-full max-w-full aspect-[36/53] rounded-3xl transition-colors duration-500 overflow-hidden shadow-cute border-4 ${
           isConcertMode
             ? 'bg-slate-950 border-purple-900/60 shadow-glow-blue'
@@ -362,6 +371,7 @@ export const InteractiveCanvas: React.FC<InteractiveCanvasProps> = ({
           transform: `scale(${zoom})`,
           transformOrigin: 'center center',
           containerType: 'inline-size',
+          touchAction: 'none',
         } as React.CSSProperties}
       >
         {/* Floating Sparkles removed — keeps canvas clean for editing */}
@@ -580,11 +590,13 @@ export const InteractiveCanvas: React.FC<InteractiveCanvasProps> = ({
             >
               <div
                 className="absolute -inset-1.5 border-2 border-dashed border-[#4facfe] rounded-xl pointer-events-auto shadow-sm cursor-move"
+                style={{ touchAction: 'none' }}
                 onPointerDown={(e) => handlePointerDown(e, sticker.id, 'move')}
               >
                 {/* Top Rotation Handle */}
                 <div
                   onPointerDown={(e) => handlePointerDown(e, sticker.id, 'rotate')}
+                  style={{ touchAction: 'none' }}
                   className="absolute -top-6 left-1/2 -translate-x-1/2 w-5 h-5 bg-white border-2 border-[#4facfe] rounded-full shadow flex items-center justify-center cursor-grab active:cursor-grabbing hover:scale-110 transition"
                   title="回転"
                 >
@@ -599,6 +611,7 @@ export const InteractiveCanvas: React.FC<InteractiveCanvasProps> = ({
                 {/* Bottom-Right Scale Handle */}
                 <div
                   onPointerDown={(e) => handlePointerDown(e, sticker.id, 'scale')}
+                  style={{ touchAction: 'none' }}
                   className="absolute -bottom-2 -right-2 w-5 h-5 bg-white border-2 border-pink-400 rounded-full shadow flex items-center justify-center cursor-nwse-resize hover:scale-110 transition"
                   title="拡大・縮小"
                 >

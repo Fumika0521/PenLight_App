@@ -137,6 +137,7 @@ export const GalleryModal: React.FC<GalleryModalProps> = ({
                             const isHandle = sticker.category === 'handle' || sticker.layer === 'handle';
                             const basePct = isHandle ? HANDLE_BASE_PCT : STICKER_BASE_PCT;
                             const widthPct = basePct * sticker.scale;
+                            const categoryLayerBase = ['heart', 'star', 'rhinestone'].includes(sticker.category) ? 300 : isHandle ? 200 : 100;
                             return (
                               <div
                                 key={sticker.id}
@@ -147,7 +148,7 @@ export const GalleryModal: React.FC<GalleryModalProps> = ({
                                   width: `${widthPct}%`,
                                   aspectRatio: '1 / 1',
                                   transform: `translate(-50%, -50%) rotate(${sticker.rotation}deg)${sticker.flipX ? ' scaleX(-1)' : ''}`,
-                                  zIndex: sticker.zIndex,
+                                  zIndex: categoryLayerBase + (sticker.zIndex || 0),
                                   opacity: sticker.opacity ?? 1,
                                 }}
                               >
