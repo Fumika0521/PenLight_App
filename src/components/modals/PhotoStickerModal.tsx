@@ -2,6 +2,7 @@ import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { X, ChevronLeft, Loader2, Check, Eraser, Undo2, Paintbrush, RefreshCw } from 'lucide-react';
 import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
 import { isNative } from '../../lib/platform';
+import { removeBackground } from '../../lib/backgroundRemoval';
 import { myPartFilterStyle } from './PhotoPartCreatorModal';
 
 type CutShape = 'auto' | 'circle' | 'heart' | 'star' | 'square';
@@ -287,13 +288,11 @@ export const PhotoStickerModal: React.FC<Props> = ({ file, onClose, onAdd }) => 
       if (colorBlob) {
         blob = colorBlob;
       } else {
-        // Step2: AIによる背景除去
-        const { removeBackground } = await import('@imgly/background-removal');
-        const aiPromise = removeBackground(localFile, {
-          output: { format: 'image/png', quality: 1 },
-        });
+        // Step2: AIによる背景除去（native=Vision / web=@imgly）
+        const timeoutMs = isNative ? 30000 : 90000;
+        const aiPromise = removeBackground(localFile);
         const timeoutPromise = new Promise<never>((_, rej) =>
-          setTimeout(() => rej(new Error('timeout')), 90000)
+          setTimeout(() => rej(new Error('timeout')), timeoutMs)
         );
         const aiBlob = await Promise.race([aiPromise, timeoutPromise]);
         blob = await cleanAlpha(aiBlob);

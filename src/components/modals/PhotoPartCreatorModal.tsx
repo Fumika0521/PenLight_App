@@ -2,6 +2,7 @@ import React, { useState, useRef, useCallback } from 'react';
 import { X, Upload, Loader2, ChevronLeft, Sparkles } from 'lucide-react';
 import { BorderSize, MyPart } from '../../types';
 import { saveMyPart } from '../../lib/myPartsDB';
+import { removeBackground } from '../../lib/backgroundRemoval';
 
 type CutShape = 'auto' | 'circle' | 'heart' | 'star';
 type Step = 'select' | 'processing' | 'preview';
@@ -163,11 +164,8 @@ export const PhotoPartCreatorModal: React.FC<Props> = ({ isOpen, onClose, onPart
       let sourceBlob: File | Blob = file;
 
       if (shape === 'auto') {
-        const { removeBackground } = await import('@imgly/background-removal');
-        // No publicPath → library uses default staticimgly.com CDN
-        sourceBlob = await removeBackground(file, {
-          output: { format: 'image/png', quality: 1 },
-        });
+        // native=Vision / web=@imgly
+        sourceBlob = await removeBackground(file);
         localStorage.setItem('mypart_used', '1');
       }
 

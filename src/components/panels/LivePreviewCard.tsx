@@ -127,7 +127,10 @@ export const LivePreviewCard: React.FC<LivePreviewCardProps> = ({
                       {s.text}
                     </div>
                   )}
-                  {s.type === 'photo' && s.imageUrl && (
+                  {s.type === 'photo' && s.category === 'mypart' && s.imageUrl && (
+                    <img src={s.imageUrl} alt="" className="w-full h-full object-contain pointer-events-none select-none" />
+                  )}
+                  {s.type === 'photo' && s.category !== 'mypart' && s.imageUrl && (
                     <div
                       className={`w-full h-full overflow-hidden border border-white shadow-xs bg-white ${
                         s.imageShape === 'circle' ? 'rounded-full' : 'rounded-lg'

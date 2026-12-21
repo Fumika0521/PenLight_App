@@ -3,6 +3,7 @@ import { PenlightConfig, StickerItem } from '../../types';
 import { PenlightLayerBox } from '../penlight/PenlightLayerBox';
 import { StickerSVG } from '../stickers/StickerSVG';
 import { Download, Share2, Sparkles, X, Check } from 'lucide-react';
+import { myPartFilterStyle } from './PhotoPartCreatorModal';
 import confetti from 'canvas-confetti';
 
 interface CompleteModalProps {
@@ -163,7 +164,15 @@ export const CompleteModal: React.FC<CompleteModalProps> = ({
                           {s.text}
                         </div>
                       )}
-                      {s.type === 'photo' && s.imageUrl && (
+                      {s.type === 'photo' && s.category === 'mypart' && s.imageUrl && (
+                        <img
+                          src={s.imageUrl}
+                          alt=""
+                          className="w-full h-full object-contain pointer-events-none select-none"
+                          style={{ filter: myPartFilterStyle(s.borderSize, s.hasShadow) || undefined }}
+                        />
+                      )}
+                      {s.type === 'photo' && s.category !== 'mypart' && s.imageUrl && (
                         <div className={`w-full h-full overflow-hidden border border-white shadow-xs bg-white ${s.imageShape === 'circle' ? 'rounded-full' : 'rounded-lg'}`}>
                           <img src={s.imageUrl} alt="" className="w-full h-full object-cover" />
                         </div>

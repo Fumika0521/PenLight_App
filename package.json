@@ -6,8 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "build:native": "tsc && VITE_NATIVE=true vite build && rm -f dist/assets/ort*.mjs dist/assets/ort*.js dist/assets/ort*.wasm",
     "preview": "vite preview",
-    "ios:sync": "npm run build && npx cap sync ios",
+    "ios:sync": "npm run build:native && npx cap sync ios",
     "ios:open": "npx cap open ios",
     "ios": "npm run ios:sync && npm run ios:open",
     "postinstall": "patch-package"
