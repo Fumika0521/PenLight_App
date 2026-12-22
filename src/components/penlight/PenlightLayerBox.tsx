@@ -27,7 +27,7 @@ const GLOW_DISPLAY_COLORS: Record<string, string> = {
   '#10b981': '#a7f3d0',
   '#38bdf8': '#bae6fd',
   '#a855f7': '#d8b4fe',
-  '#f4f8ff': '#F4F8FF',
+  '#f4f8ff': '#E4E6ED',
 };
 
 /** glowColor の hex から内側グロー用の淡い色を返す。

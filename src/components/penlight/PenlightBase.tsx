@@ -1,5 +1,6 @@
 import React from 'react';
 import { PenlightConfig } from '../../types';
+import { toDisplayColor } from './PenlightLayerBox';
 
 interface PenlightBaseProps {
   config: PenlightConfig;
@@ -106,7 +107,7 @@ export const PenlightBase: React.FC<PenlightBaseProps> = ({
               height: '28%',
               borderRadius: '50%',
               border: '2px solid rgba(255,255,255,0.9)',
-              boxShadow: `0 0 6px ${glowColor}88`,
+              boxShadow: `0 0 6px ${toDisplayColor(glowColor)}88`,
             }}
           >
             <img src={insidePhotoUrl} alt="inside oshi avatar" className="w-full h-full object-cover" />
