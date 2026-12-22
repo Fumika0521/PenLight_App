@@ -318,8 +318,7 @@ export const PhotoStickerModal: React.FC<Props> = ({ file, onClose, onAdd }) => 
       setStep('preview');
     } catch (err) {
       console.error('[BgRemoval] FAILED:', err);
-      alert('[BgRemoval] ' + String(err)); // デバッグ用：エラー確認後に削除
-      // Fallback: show original image so user can manually erase with brush
+// Fallback: show original image so user can manually erase with brush
       try {
         const blob = await applyShapeMask(localFile, 'square');
         setProcessedBlob(blob);

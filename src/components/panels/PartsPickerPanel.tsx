@@ -577,8 +577,6 @@ export const PartsPickerPanel: React.FC<PartsPickerPanelProps> = ({
             )}
           </div>
 
-          {/* Korean — text input only, preset grid removed */}
-          <p className="text-[11px] text-slate-600">韓国語はテキスト入力欄に直接入力できます（スマホキーボード対応）</p>
         </div>
       )}
 
