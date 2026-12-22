@@ -111,6 +111,13 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
   nativeMode = false,
 }) => {
   const [currentScreen, setCurrentScreen] = useState<MobileScreen>('home');
+  // 一度表示した画面はマウントしたまま（遷移を速くするため）
+  const [mountedScreens, setMountedScreens] = useState<Set<MobileScreen>>(new Set(['home']));
+  const goToScreen = (screen: MobileScreen) => {
+    setMountedScreens(prev => new Set([...prev, screen]));
+    setCurrentScreen(screen);
+  };
+
   const [activePanel, setActivePanel] = useState<'insert' | 'parts' | null>(null);
   const [partsInitialCategory, setPartsInitialCategory] = useState<string>('heart');
   const [selectedInsert, setSelectedInsert] = useState<'moon-star' | 'double-heart' | 'empty-glass' | null>(null);
@@ -187,15 +194,48 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
   const DOCK_ICON_PAD = 10;        // ホーム・中身選択画面
   const EDITOR_DOCK_PAD = 22;      // 作業画面（高め）
 
-  // Screen 1: Mobile Home Screen (Matches Mockup 1)
-  if (currentScreen === 'home') {
-    const frameClass = nativeMode
-      ? `relative w-full h-dvh ${PHONE_BG_GRADIENT} overflow-hidden flex flex-col justify-between select-none`
-      : `relative w-full max-w-[420px] sm:max-w-[440px] mx-auto h-[820px] sm:h-[850px] ${PHONE_BG_GRADIENT} rounded-[48px] shadow-2xl border-[10px] border-slate-900 overflow-hidden flex flex-col justify-between select-none`;
-    return (
+  // 画面は常にマウントして CSS display で切り替える（遷移もたつき解消）
+  const frameClass = nativeMode
+    ? `relative w-full h-dvh ${PHONE_BG_GRADIENT} overflow-hidden flex flex-col justify-between select-none`
+    : `relative w-full max-w-[420px] sm:max-w-[440px] mx-auto h-[820px] sm:h-[850px] ${PHONE_BG_GRADIENT} rounded-[48px] shadow-2xl border-[10px] border-slate-900 overflow-hidden flex flex-col justify-between select-none`;
+  const frameClass2 = nativeMode
+    ? `relative w-full h-dvh bg-white overflow-hidden flex flex-col justify-between select-none`
+    : `relative w-full max-w-[420px] sm:max-w-[440px] mx-auto h-[820px] sm:h-[850px] ${APP_BG_CLASS} rounded-[48px] shadow-2xl border-[10px] border-slate-900 overflow-hidden flex flex-col justify-between select-none`;
+  const editorFrameClass = nativeMode
+    ? 'relative w-full h-dvh bg-white overflow-hidden flex flex-col select-none'
+    : 'relative w-full max-w-[420px] sm:max-w-[440px] mx-auto h-[820px] sm:h-[850px] bg-slate-50 rounded-[48px] shadow-2xl border-[10px] border-slate-900 overflow-hidden flex flex-col select-none';
+  const inserts = {
+    'moon-star':    { name: 'ムーンスター',   imageUrl: '/assets/stickers/insert_moon_star.png',           svgKey: 'insert-moon-star-3d', cssFilter: undefined, text: undefined },
+    'double-heart': { name: 'ダブルハート',   imageUrl: '/assets/stickers/insert_double_heart_clear.png', svgKey: 'insert-double-heart', cssFilter: undefined, text: undefined },
+    'empty-glass':  { name: 'クリアガラス',   imageUrl: '/assets/stickers/insert_empty_glass.png',         svgKey: 'insert-oshi-name',    cssFilter: undefined, text: undefined },
+  };
+  const handleNext = () => {
+    onNewDeco();
+    if (selectedInsert) {
+      const def = inserts[selectedInsert];
+      onAddSticker({
+        name: def.name,
+        category: 'insert',
+        layer: 'insert',
+        ...INSERT_DEFAULTS,
+        type: '3d-png',
+        imageUrl: def.imageUrl,
+        svgKey: def.svgKey,
+        cssFilter: def.cssFilter,
+        text: def.text || undefined,
+      });
+    }
+    goToScreen('editor');
+  };
+
+  // Screen 1: Mobile Home Screen
+  return (<>
       <div
         className={frameClass}
-        style={nativeMode ? { paddingTop: 'env(safe-area-inset-top)' } : undefined}
+        style={{
+          ...(nativeMode ? { paddingTop: 'env(safe-area-inset-top)' } : {}),
+          ...(currentScreen !== 'home' ? { display: 'none' } : {}),
+        }}
       >
         {/* Dynamic Island / Speaker cutout — browser only */}
         {!nativeMode && (
@@ -221,7 +261,9 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
           {/* Logo text — z-10 でペンライトの光より手前に表示 */}
           <div
             className="text-center shrink-0 relative z-10"
-            style={{ paddingTop: nativeMode ? '7dvh' : '4rem' }}
+            style={{
+              paddingTop: nativeMode ? '7dvh' : '4rem',
+            }}
           >
             <h1
               className="font-cursive text-transparent bg-clip-text bg-gradient-to-r from-pink-400 via-rose-400 to-blue-400 font-bold pb-0"
@@ -283,17 +325,19 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
         {/* CTA Buttons — z-10 でペンライトの光より手前に表示 */}
         <div
           className="px-6 space-y-2.5 relative z-10"
-          style={{ paddingBottom: nativeMode ? 'max(calc(env(safe-area-inset-bottom) + 24px), 40px)' : '2.5rem' }}
+          style={{
+            paddingBottom: nativeMode ? 'max(calc(env(safe-area-inset-bottom) + 24px), 40px)' : '2.5rem',
+          }}
         >
           <button
-            onClick={() => { onNewDeco(); setSelectedInsert(null); setCurrentScreen('select-base'); }}
-            className="w-full py-4 bg-gradient-to-r from-pink-400 via-rose-400 to-pink-500 hover:from-pink-500 hover:to-rose-600 text-white font-extrabold text-base rounded-full shadow-cute hover:shadow-cute-lg transition-all active:scale-98"
+            onPointerDown={() => { onNewDeco(); setSelectedInsert(null); goToScreen('select-base'); }}
+            className="w-full py-4 bg-gradient-to-r from-pink-400 via-rose-400 to-pink-500 hover:from-pink-500 hover:to-rose-600 text-white font-extrabold text-base rounded-full shadow-cute hover:shadow-cute-lg transition-colors active:scale-98"
           >
             新しくデコる
           </button>
           <button
-            onClick={() => setIsGalleryOpen(true)}
-            className="w-full py-4 bg-white/90 hover:bg-white text-pink-600 font-extrabold text-base rounded-full border border-pink-200 shadow-xs transition-all active:scale-98"
+            onPointerDown={() => setIsGalleryOpen(true)}
+            className="w-full py-4 bg-white/90 hover:bg-white text-pink-600 font-extrabold text-base rounded-full border border-pink-200 shadow-xs transition-colors active:scale-98"
           >
             保存したデザインを見る
           </button>
@@ -308,61 +352,21 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
           onLoadProject={(p) => {
             onLoadProject(p);
             setIsGalleryOpen(false);
-            setCurrentScreen('editor');
+            goToScreen('editor');
           }}
           onDeleteProject={onDeleteProject}
           onRenameProject={onRenameProject}
           inline
         />
       </div>
-    );
-  }
 
-  // Screen 2: Select Base Screen
-  if (currentScreen === 'select-base') {
-    const inserts = {
-      'moon-star':    { name: 'ムーンスター',   imageUrl: '/assets/stickers/insert_moon_star.png',           svgKey: 'insert-moon-star-3d', cssFilter: undefined, text: undefined },
-      'double-heart': { name: 'ダブルハート',   imageUrl: '/assets/stickers/insert_double_heart_clear.png', svgKey: 'insert-double-heart', cssFilter: undefined, text: undefined },
-      'empty-glass':  { name: 'クリアガラス',   imageUrl: '/assets/stickers/insert_empty_glass.png',         svgKey: 'insert-oshi-name',    cssFilter: undefined, text: undefined },
-      // 'heart-note': {
-      //   name: '雲とクローバー',
-      //   imageUrl: '/assets/stickers/heart_note_soft_sharp.png',
-      //   svgKey: 'insert-heart-note',
-      // },
-      // 'heart-note-music': {
-      //   name: 'ハートと音符',
-      //   imageUrl: '/assets/stickers/insert_heart_note.png',
-      //   svgKey: 'insert-heart-note-music',
-      // },
-    };
-
-    const handleNext = () => {
-      // 既存のパーツをすべてクリアしてから中身を追加
-      onNewDeco();
-      if (selectedInsert) {
-        const def = inserts[selectedInsert];
-        onAddSticker({
-          name: def.name,
-          category: 'insert',
-          layer: 'insert',
-          ...INSERT_DEFAULTS,
-          type: '3d-png',
-          imageUrl: def.imageUrl,
-          svgKey: def.svgKey,
-          cssFilter: def.cssFilter,
-          text: def.text || undefined,
-        });
-      }
-      setCurrentScreen('editor');
-    };
-
-    const frameClass2 = nativeMode
-      ? `relative w-full h-dvh bg-white overflow-hidden flex flex-col justify-between select-none`
-      : `relative w-full max-w-[420px] sm:max-w-[440px] mx-auto h-[820px] sm:h-[850px] ${APP_BG_CLASS} rounded-[48px] shadow-2xl border-[10px] border-slate-900 overflow-hidden flex flex-col justify-between select-none`;
-    return (
-      <div
+      {/* Screen 2: Select Base Screen */}
+      {mountedScreens.has('select-base') && <div
         className={frameClass2}
-        style={nativeMode ? { paddingTop: 'env(safe-area-inset-top)' } : undefined}
+        style={{
+          ...(nativeMode ? { paddingTop: 'env(safe-area-inset-top)' } : {}),
+          ...(currentScreen !== 'select-base' ? { display: 'none' } : {}),
+        }}
       >
         {/* Dynamic Island — browser only */}
         {!nativeMode && <div className="absolute top-2.5 left-1/2 -translate-x-1/2 w-28 h-6 bg-slate-900 rounded-full z-40" />}
@@ -370,7 +374,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
         {/* Top Bar */}
         <div className={`px-4 ${nativeMode ? 'pt-2' : 'pt-11'} pb-2 border-b border-pink-100 bg-white flex items-center justify-between`}>
           <button
-            onClick={() => setCurrentScreen('home')}
+            onPointerDown={() => setCurrentScreen('home')}
             className="p-3 rounded-full hover:bg-pink-50 text-slate-600"
           >
             <ChevronLeft className="w-7 h-7" />
@@ -395,8 +399,6 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                   <div
                     key={item.key}
                     onPointerDown={() => setSelectedInsert(isSelected ? null : item.key)}
-                    onMouseEnter={() => setHoveredInsert(item.key)}
-                    onMouseLeave={() => setHoveredInsert(null)}
                     className={`relative flex flex-col items-center px-3 py-4 rounded-3xl border-2 cursor-pointer bg-white ${
                       isSelected ? 'border-pink-400 shadow-cute' : 'border-slate-100 hover:border-pink-200 shadow-sm'
                     }`}
@@ -409,7 +411,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                     <div
                       className="w-28 h-20 overflow-hidden rounded-2xl flex items-center justify-center shadow-md transition-colors duration-150"
                       style={{
-                        background: (isSelected || hoveredInsert === item.key)
+                        background: isSelected
                           ? `radial-gradient(circle, rgba(${displayRgb},0.80) 0%, rgba(${displayRgb},0.40) 65%, transparent 100%)`
                           : 'white',
                       }}
@@ -429,8 +431,6 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                 return (
                   <div
                     onPointerDown={() => setSelectedInsert(isSelected ? null : item.key)}
-                    onMouseEnter={() => setHoveredInsert(item.key)}
-                    onMouseLeave={() => setHoveredInsert(null)}
                     className={`relative flex flex-col items-center px-3 py-4 rounded-3xl border-2 cursor-pointer w-[calc(50%-6px)] bg-white ${
                       isSelected ? 'border-pink-400 shadow-cute' : 'border-slate-100 hover:border-pink-200 shadow-sm'
                     }`}
@@ -443,7 +443,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                     <div
                       className="w-28 h-20 overflow-hidden rounded-2xl flex items-center justify-center shadow-md transition-colors duration-150"
                       style={{
-                        background: (isSelected || hoveredInsert === item.key)
+                        background: isSelected
                           ? `radial-gradient(circle, rgba(${displayRgb},0.80) 0%, rgba(${displayRgb},0.40) 65%, transparent 100%)`
                           : 'white',
                       }}
@@ -464,9 +464,9 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
           style={{ paddingBottom: nativeMode ? 'max(calc(env(safe-area-inset-bottom) + 20px), 20px)' : '20px' }}
         >
           <button
-            onClick={handleNext}
+            onPointerDown={handleNext}
             disabled={selectedInsert === null}
-            className={`w-full py-4 font-extrabold text-sm rounded-full shadow-cute transition-all active:scale-98 ${
+            className={`w-full py-4 font-extrabold text-sm rounded-full shadow-cute transition-colors active:scale-98 ${
               selectedInsert === null
                 ? 'bg-slate-200 text-slate-400 cursor-not-allowed'
                 : 'bg-gradient-to-r from-pink-400 to-rose-400 hover:from-pink-500 hover:to-rose-500 text-white'
@@ -475,19 +475,16 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
             次へ
           </button>
         </div>
-      </div>
-    );
-  }
+      </div>}
 
-  // Screen 3: Mobile Editor Screen
-  const editorFrameClass = nativeMode
-    ? 'relative w-full h-dvh bg-white overflow-hidden flex flex-col select-none'
-    : 'relative w-full max-w-[420px] sm:max-w-[440px] mx-auto h-[820px] sm:h-[850px] bg-slate-50 rounded-[48px] shadow-2xl border-[10px] border-slate-900 overflow-hidden flex flex-col select-none';
-  return (
-    <div
-      className={editorFrameClass}
-      style={nativeMode ? { paddingTop: 'env(safe-area-inset-top)' } : undefined}
-    >
+      {/* Screen 3: Mobile Editor Screen */}
+      {mountedScreens.has('editor') && <div
+        className={editorFrameClass}
+        style={{
+          ...(nativeMode ? { paddingTop: 'env(safe-area-inset-top)' } : {}),
+          ...(currentScreen !== 'editor' ? { display: 'none' } : {}),
+        }}
+      >
       {/* Dynamic Island — browser only */}
       {!nativeMode && <div className="absolute top-2.5 left-1/2 -translate-x-1/2 w-28 h-6 bg-slate-900 rounded-full z-40" />}
 
@@ -523,7 +520,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
         <div className="flex items-center gap-2">
           <button
             onClick={() => setIsCompleteOpen(true)}
-            className="px-7 py-3 bg-gradient-to-r from-pink-400 via-rose-400 to-pink-500 hover:from-pink-500 hover:to-rose-600 text-white font-extrabold text-base rounded-full shadow-xs active:scale-95 transition-all"
+            className="px-7 py-3 bg-gradient-to-r from-pink-400 via-rose-400 to-pink-500 hover:from-pink-500 hover:to-rose-600 text-white font-extrabold text-base rounded-full shadow-xs active:scale-95 transition-colors"
           >
             完成
           </button>
@@ -603,9 +600,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                         onAddSticker({ name: item.name, category: 'insert', layer: 'insert', ...INSERT_DEFAULTS, type: '3d-png', imageUrl: item.imageUrl, svgKey: item.svgKey as string, cssFilter: item.cssFilter });
                         setActivePanel(null);
                       }}
-                      onMouseEnter={() => setHoveredEditorInsert(item.key)}
-                      onMouseLeave={() => setHoveredEditorInsert(null)}
-                      className="flex flex-col items-center px-3 py-4 rounded-3xl border-2 border-slate-100 hover:border-pink-300 bg-white transition-all active:scale-95"
+                      className="flex flex-col items-center px-3 py-4 rounded-3xl border-2 border-slate-100 hover:border-pink-300 bg-white transition-colors active:scale-95"
                     >
                       <div
                         className="w-28 h-20 overflow-hidden rounded-2xl flex items-center justify-center transition-colors duration-150"
@@ -628,9 +623,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                       onAddSticker({ name: 'クリアガラス', category: 'insert', layer: 'insert', ...INSERT_DEFAULTS, type: '3d-png', imageUrl: '/assets/stickers/insert_empty_glass.png', svgKey: 'insert-oshi-name', cssFilter: undefined });
                       setActivePanel(null);
                     }}
-                    onMouseEnter={() => setHoveredEditorInsert('empty-glass')}
-                    onMouseLeave={() => setHoveredEditorInsert(null)}
-                    className="flex flex-col items-center px-3 py-4 rounded-3xl border-2 border-slate-100 hover:border-pink-300 bg-white transition-all active:scale-95 w-[calc(50%-6px)]"
+                    className="flex flex-col items-center px-3 py-4 rounded-3xl border-2 border-slate-100 hover:border-pink-300 bg-white transition-colors active:scale-95 w-[calc(50%-6px)]"
                   >
                     <div
                       className="w-28 h-20 overflow-hidden rounded-2xl flex items-center justify-center transition-colors duration-150"
@@ -694,7 +687,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
           <button
             key={label}
             onClick={() => togglePanel(panel, category)}
-            className="flex flex-col items-center min-w-[50px] px-2 py-1 rounded-xl transition-all"
+            className="flex flex-col items-center min-w-[50px] px-2 py-1 rounded-xl"
             style={{ backgroundColor: isActive ? menuActiveBg(MENU_COLORS[colorKey]) : undefined }}
           >
             <Icon className="w-6 h-6" style={{ color: MENU_COLORS[colorKey] }} />
@@ -704,7 +697,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
 
         <button
           onClick={() => setIsColorModalOpen(true)}
-          className="flex flex-col items-center min-w-[50px] px-2 py-1 rounded-xl transition-all"
+          className="flex flex-col items-center min-w-[50px] px-2 py-1 rounded-xl"
         >
           <Palette className="w-6 h-6" style={{ color: MENU_COLORS.color }} />
           <span className="text-[10px] font-bold mt-1" style={{ color: MENU_COLORS.insert }}>色</span>
@@ -716,7 +709,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
             setShowSaveToast(true);
             setTimeout(() => setShowSaveToast(false), 4000);
           }}
-          className="flex flex-col items-center min-w-[50px] px-2 py-1 rounded-xl transition-all"
+          className="flex flex-col items-center min-w-[50px] px-2 py-1 rounded-xl"
         >
           <Bookmark className="w-6 h-6" style={{ color: MENU_COLORS.insert }} />
           <span className="text-[10px] font-bold mt-1" style={{ color: MENU_COLORS.insert }}>下書き保存</span>
@@ -810,7 +803,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
                 キャンセル
               </button>
               <button
-                onClick={() => { setShowBackConfirm(false); setCurrentScreen('home'); }}
+                onPointerDown={() => { setShowBackConfirm(false); setCurrentScreen('home'); }}
                 className="flex-1 py-3 rounded-2xl bg-gradient-to-r from-pink-400 to-rose-400 text-white font-extrabold text-sm"
               >
                 戻る
@@ -842,6 +835,6 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
           </div>
         </div>
       )}
-    </div>
-  );
+    </div>}
+  </>);
 };

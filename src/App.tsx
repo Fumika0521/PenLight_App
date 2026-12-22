@@ -10,6 +10,7 @@ import { storageGet, storageSet, storageRemove } from './lib/storage';
 import { INSERT_DEFAULTS } from './lib/insertDefaults';
 import { APP_BG_CLASS } from './lib/uiConstants';
 import { isNative } from './lib/platform';
+import { SplashScreen } from '@capacitor/splash-screen';
 import { DesktopAppView } from './components/desktop/DesktopAppView';
 import { MobileAppView } from './components/mobile/MobileAppView';
 import { toPng } from 'html-to-image';
@@ -241,7 +242,11 @@ export const App: React.FC = () => {
       }
     }
 
-    initNativeStorage().catch(console.error);
+    initNativeStorage()
+      .catch(console.error)
+      .finally(() => {
+        if (isNative) setTimeout(() => SplashScreen.hide({ fadeOutDuration: 300 }), 400);
+      });
   }, []);
 
   useEffect(() => {

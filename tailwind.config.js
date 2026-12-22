@@ -37,7 +37,7 @@ export default {
         }
       },
       fontFamily: {
-        sans: ['"Zen Maru Gothic"', '"M PLUS Rounded 1c"', 'system-ui', 'sans-serif'],
+        sans: ['"Hiragino Maru Gothic ProN"', '"Zen Maru Gothic"', '"M PLUS Rounded 1c"', 'system-ui', 'sans-serif'],
         cursive: ['"Caveat"', '"Pacifico"', 'cursive'],
       },
       boxShadow: {

@@ -402,9 +402,6 @@ export const PartsPickerPanel: React.FC<PartsPickerPanelProps> = ({
                   className="group relative aspect-square p-1.5 rounded-xl border-2 border-slate-100 hover:border-pink-300 bg-white hover:bg-pink-50/40 transition-all active:scale-95 flex items-center justify-center overflow-hidden"
                 >
                   <img src={item.imagePath} alt={item.name} className="w-full h-full object-contain transition-transform group-hover:scale-105" />
-                  <span className="absolute bottom-0 left-0 right-0 text-center text-[10px] font-bold text-white bg-black/40 py-1 rounded-b-xl opacity-0 group-hover:opacity-100 transition-opacity">
-                    {item.name.replace('（持ち手用）', '')}
-                  </span>
                 </button>
               ))}
             </div>

@@ -31,6 +31,15 @@ export const STICKER_CATALOG: StickerDef[] = [
     defaultScale: 1.1,
   },
   {
+    key: 'handle-ribbon-yellow',
+    name: 'イエロー',
+    category: 'handle',
+    popular: true,
+    is3d: true,
+    imagePath: '/assets/hires/ribbons/ribbon_yellow.png',
+    defaultScale: 1.1,
+  },
+  {
     key: 'handle-ribbon-sky',
     name: 'スカイ',
     category: 'handle',
@@ -57,15 +66,7 @@ export const STICKER_CATALOG: StickerDef[] = [
     imagePath: '/assets/hires/ribbons/ribbon_peach.png',
     defaultScale: 1.1,
   },
-  {
-    key: 'handle-ribbon-yellow',
-    name: 'イエロー',
-    category: 'handle',
-    popular: true,
-    is3d: true,
-    imagePath: '/assets/hires/ribbons/ribbon_yellow.png',
-    defaultScale: 1.1,
-  },
+
   {
     key: 'handle-ribbon-white',
     name: 'ホワイト',
@@ -82,6 +83,15 @@ export const STICKER_CATALOG: StickerDef[] = [
     popular: true,
     is3d: true,
     imagePath: '/assets/hires/ribbons/ribbon_red.png',
+    defaultScale: 1.1,
+  },
+  {
+    key: 'handle-ribbon-navy',
+    name: 'ネイビー',
+    category: 'handle',
+    popular: true,
+    is3d: true,
+    imagePath: '/assets/hires/ribbons/ribbon_navy.png',
     defaultScale: 1.1,
   },
 
@@ -188,14 +198,7 @@ export const STICKER_CATALOG: StickerDef[] = [
     imagePath: '/assets/stickers/heart_purple.png',
     defaultScale: 0.32,
   },
-  {
-    key: 'heart-pink',
-    name: 'スワロフスキーハート（ピンク）',
-    category: 'heart',
-    is3d: true,
-    imagePath: '/assets/stickers/heart_pink.png',
-    defaultScale: 0.32,
-  },
+
   {
     key: 'heart-yellow',
     name: 'スワロフスキーハート（黄色）',
@@ -281,14 +284,6 @@ export const STICKER_CATALOG: StickerDef[] = [
     category: 'rhinestone',
     is3d: true,
     imagePath: '/assets/stickers/stone_blue.png',
-    defaultScale: 0.34,
-  },
-  {
-    key: 'stone-orange',
-    name: 'ストーン（オレンジ）',
-    category: 'rhinestone',
-    is3d: true,
-    imagePath: '/assets/stickers/stone_orange.png',
     defaultScale: 0.34,
   },
   {
