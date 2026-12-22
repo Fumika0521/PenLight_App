@@ -207,6 +207,7 @@ export const PhotoStickerModal: React.FC<Props> = ({ file, onClose, onAdd }) => 
   const [undoStack, setUndoStack] = useState<ImageData[]>([]);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const origImgDataRef = useRef<ImageData | null>(null);
+  const origPhotoDataRef = useRef<ImageData | null>(null); // 元写真ピクセル（修復ブラシ用）
   const isDrawingRef = useRef(false);
   const lastPosRef = useRef<{ x: number; y: number } | null>(null);
   const isProcessingRef = useRef(false);
@@ -225,6 +226,7 @@ export const PhotoStickerModal: React.FC<Props> = ({ file, onClose, onAdd }) => 
     setHasShadow(true);
     setUndoStack([]);
     origImgDataRef.current = null;
+    origPhotoDataRef.current = null;
     isProcessingRef.current = false;
     return () => URL.revokeObjectURL(url);
   }, [localFile]);
@@ -258,7 +260,7 @@ export const PhotoStickerModal: React.FC<Props> = ({ file, onClose, onAdd }) => 
 
   // Initialize brush canvas when entering preview step
   useEffect(() => {
-    if (step !== 'preview' || !processedBlob || !canvasRef.current) return;
+    if (step !== 'preview' || !processedBlob || !canvasRef.current || !localFile) return;
     const canvas = canvasRef.current;
     const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
     const url = URL.createObjectURL(processedBlob);
@@ -270,9 +272,23 @@ export const PhotoStickerModal: React.FC<Props> = ({ file, onClose, onAdd }) => 
       origImgDataRef.current = ctx.getImageData(0, 0, canvas.width, canvas.height);
       setUndoStack([ctx.getImageData(0, 0, canvas.width, canvas.height)]);
       URL.revokeObjectURL(url);
+
+      // 元写真ピクセルを保持（修復ブラシ用）
+      const photoUrl = URL.createObjectURL(localFile);
+      const photoImg = new Image();
+      photoImg.onload = () => {
+        const photoCanvas = document.createElement('canvas');
+        photoCanvas.width = canvas.width;
+        photoCanvas.height = canvas.height;
+        const photoCtx = photoCanvas.getContext('2d')!;
+        photoCtx.drawImage(photoImg, 0, 0, canvas.width, canvas.height);
+        origPhotoDataRef.current = photoCtx.getImageData(0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(photoUrl);
+      };
+      photoImg.src = photoUrl;
     };
     img.src = url;
-  }, [step, processedBlob]);
+  }, [step, processedBlob, localFile]);
 
   // ---- Process ----
 
@@ -302,6 +318,7 @@ export const PhotoStickerModal: React.FC<Props> = ({ file, onClose, onAdd }) => 
       setStep('preview');
     } catch (err) {
       console.error('[BgRemoval] FAILED:', err);
+      alert('[BgRemoval] ' + String(err)); // デバッグ用：エラー確認後に削除
       // Fallback: show original image so user can manually erase with brush
       try {
         const blob = await applyShapeMask(localFile, 'square');
@@ -345,9 +362,9 @@ export const PhotoStickerModal: React.FC<Props> = ({ file, onClose, onAdd }) => 
       ctx.fill();
       ctx.restore();
     } else {
-      // Restore: copy pixels from original with alpha
-      const orig = origImgDataRef.current;
-      if (!orig) return;
+      // Restore: 元写真のRGBで塗り戻す（AI透明化で黒化したピクセルを防ぐ）
+      const photoData = origPhotoDataRef.current;
+      if (!photoData) return;
       const r = Math.ceil(scaledRadius);
       const x0 = Math.max(0, Math.floor(cx - r));
       const y0 = Math.max(0, Math.floor(cy - r));
@@ -365,9 +382,9 @@ export const PhotoStickerModal: React.FC<Props> = ({ file, onClose, onAdd }) => 
           const pi = ((py - y0) * pw + (px - x0)) * 4;
           const oi = (py * canvas.width + px) * 4;
           const targetAlpha = Math.round(255 * strength);
-          pd[pi]     = orig.data[oi];
-          pd[pi + 1] = orig.data[oi + 1];
-          pd[pi + 2] = orig.data[oi + 2];
+          pd[pi]     = photoData.data[oi];
+          pd[pi + 1] = photoData.data[oi + 1];
+          pd[pi + 2] = photoData.data[oi + 2];
           pd[pi + 3] = Math.max(pd[pi + 3], targetAlpha);
         }
       }
