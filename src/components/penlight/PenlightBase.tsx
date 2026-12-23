@@ -35,6 +35,7 @@ export const PenlightBase: React.FC<PenlightBaseProps> = ({
   const { baseType, glowColor, isLightOn, glowMode, insidePhotoUrl } = config;
   const imageSrc = BASE_IMAGES[baseType] || BASE_IMAGES.classic;
   const pulseClass = glowMode === 'pulse' ? ' animate-pulse' : '';
+  const outerGlowColor = glowColor.toLowerCase() === '#f4f8ff' ? '#D4D8E6' : toDisplayColor(glowColor);
 
   // Dome position in natural 1024×1024 image coordinates (penlight_empty_fixed.png):
   //   dome center: row 266 → 26.0%, col 511 → 49.95% ≈ 50%
@@ -107,7 +108,7 @@ export const PenlightBase: React.FC<PenlightBaseProps> = ({
               height: '28%',
               borderRadius: '50%',
               border: '2px solid rgba(255,255,255,0.9)',
-              boxShadow: `0 0 6px ${toDisplayColor(glowColor)}88`,
+              boxShadow: `0 0 6px ${outerGlowColor}88`,
             }}
           >
             <img src={insidePhotoUrl} alt="inside oshi avatar" className="w-full h-full object-cover" />

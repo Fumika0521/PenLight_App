@@ -190,6 +190,14 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
   const [showBackConfirm, setShowBackConfirm] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
+  // ネイティブモード: スプラッシュ後のホーム画面フェードイン（球だけ先に見える現象を隠す）
+  const [homeVisible, setHomeVisible] = useState(!nativeMode);
+  useEffect(() => {
+    if (!nativeMode) return;
+    const t = setTimeout(() => setHomeVisible(true), 80);
+    return () => clearTimeout(t);
+  }, [nativeMode]);
+
   // Bottom tab bar / dock icon area padding (px)
   const DOCK_ICON_PAD = 10;        // ホーム・中身選択画面
   const EDITOR_DOCK_PAD = 22;      // 作業画面（高め）
@@ -235,6 +243,8 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
         style={{
           ...(nativeMode ? { paddingTop: 'env(safe-area-inset-top)' } : {}),
           ...(currentScreen !== 'home' ? { display: 'none' } : {}),
+          opacity: homeVisible ? 1 : 0,
+          transition: homeVisible ? 'opacity 0.3s ease' : 'none',
         }}
       >
         {/* Dynamic Island / Speaker cutout — browser only */}
@@ -547,7 +557,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
 
       {/* Center Interactive Canvas — tap to close open panel */}
       <div
-        className="flex-1 min-h-0"
+        className="flex-1 min-h-0 p-2 bg-gradient-to-b from-pink-50/60 to-blue-50/40"
         onClick={() => setActivePanel(null)}
       >
         <div className="relative w-full h-full overflow-hidden rounded-3xl border border-pink-200/60 bg-white shadow-sm flex items-center justify-center">
