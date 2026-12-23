@@ -3,7 +3,7 @@ import { SavedProject } from '../../types';
 import { PenlightLayerBox } from '../penlight/PenlightLayerBox';
 import { StickerSVG } from '../stickers/StickerSVG';
 import { myPartFilterStyle } from './PhotoPartCreatorModal';
-import { X, FolderHeart, Trash2, Sparkles, Pencil, Check } from 'lucide-react';
+import { X, FolderHeart, Trash2, Sparkles, Pencil } from 'lucide-react';
 
 // Sticker base sizes as % of canvas width (reference: 380px canvas)
 const STICKER_BASE_PCT = 18.95;
@@ -225,9 +225,9 @@ export const GalleryModal: React.FC<GalleryModalProps> = ({
                         {editingId === p.id ? (
                           <button
                             onClick={commitEdit}
-                            className="p-1 rounded-lg text-pink-500 hover:bg-pink-50 transition"
+                            className="p-1 rounded-lg bg-pink-50 text-pink-500 hover:bg-pink-100 transition"
                           >
-                            <Check className="w-3.5 h-3.5" />
+                            <Pencil className="w-3.5 h-3.5" />
                           </button>
                         ) : (
                           <button

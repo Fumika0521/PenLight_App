@@ -14,7 +14,6 @@ import {
   Copy,
   Undo2,
   Redo2,
-  Layers,
   ZoomIn,
   ZoomOut,
   ArrowUp,
@@ -132,6 +131,18 @@ export const InteractiveCanvas: React.FC<InteractiveCanvasProps> = ({
     const stickerPixelY = rect.top + (s.y / 100) * rect.height;
 
     onSelectSticker(id);
+
+    // タップしたパーツを最前面に（insert は除く）
+    if (s.category !== 'insert' && s.layer !== 'insert') {
+      const maxZ = Math.max(0, ...stickers
+        .filter(st => st.category !== 'insert' && st.layer !== 'insert')
+        .map(st => st.zIndex || 0));
+      if ((s.zIndex || 0) < maxZ) {
+        onUpdateSticker(id, { zIndex: maxZ + 1 });
+        onCommitSticker?.();
+      }
+    }
+
     setActiveDrag({
       id,
       type: action,
@@ -307,22 +318,15 @@ export const InteractiveCanvas: React.FC<InteractiveCanvasProps> = ({
             <>
               <div className="w-[1px] h-4 bg-slate-200 mx-1" />
               <button
-                onClick={() => onBringForward(selectedId)}
-                className="p-1.5 rounded-full hover:bg-pink-50 text-slate-700 active:scale-95 transition"
-                title="前面へ"
-              >
-                <Layers className="w-4 h-4 text-pink-500" />
-              </button>
-              <button
                 onClick={() => onDuplicateSticker(selectedId)}
-                className="p-1.5 rounded-full hover:bg-pink-50 text-slate-700 active:scale-95 transition"
+                className="p-2 rounded-full hover:bg-pink-50 text-slate-700 active:scale-95 transition"
                 title="複製する"
               >
                 <Copy className="w-4 h-4 text-[#F87171]" />
               </button>
               <button
                 onClick={() => onRequestDelete ? onRequestDelete(selectedId) : (confirm('選択中のパーツを削除しますか？') && onDeleteSticker(selectedId))}
-                className="p-1.5 rounded-full hover:bg-slate-100 text-slate-700 active:scale-95 transition"
+                className="p-2 rounded-full hover:bg-slate-100 text-slate-700 active:scale-95 transition"
                 title="削除"
               >
                 <Trash2 className="w-4 h-4" />
@@ -481,10 +485,6 @@ export const InteractiveCanvas: React.FC<InteractiveCanvasProps> = ({
               // Size as % of canvas width: 72px/380px≈18.95%, 88px/380px≈23.16%
               const basePct = isHandleAcc ? 23.16 : 18.95;
               const itemWidthPct = basePct * sticker.scale;
-              // Layer order: heart/star/rhinestone (front) > ribbon/handle (mid) > others (back)
-              const categoryLayerBase =
-                ['heart', 'star', 'rhinestone'].includes(sticker.category) ? 300 :
-                isHandleAcc ? 200 : 100;
 
               return (
                 <div
@@ -501,7 +501,7 @@ export const InteractiveCanvas: React.FC<InteractiveCanvasProps> = ({
                     transform: `translate(-50%, -50%) rotate(${sticker.rotation}deg) ${
                       sticker.flipX ? 'scaleX(-1)' : ''
                     }`,
-                    zIndex: isSelected ? 999 : categoryLayerBase + (sticker.zIndex || 0),
+                    zIndex: isSelected ? 999 : (sticker.zIndex || 0),
                     opacity: sticker.opacity ?? 1,
                   }}
                 >
@@ -570,9 +570,16 @@ export const InteractiveCanvas: React.FC<InteractiveCanvasProps> = ({
           const isInsert = sticker.category === 'insert' || sticker.layer === 'insert';
           if (isInsert) return null;
           const isHandle = sticker.category === 'handle' || sticker.layer === 'handle';
+          const isText = sticker.type === 'text';
+          const textLen = (isText && sticker.text?.length) || 1;
 
-          const sizeStyle = isInsert
+          const sizeStyle: React.CSSProperties = isInsert
             ? { width: `${32.6 * sticker.scale}%`, aspectRatio: '304 / 260' }
+            : isText
+            ? {
+                width: `${Math.max(7, 5.5 * textLen + 2.5) * sticker.scale}%`,
+                height: `${7.5 * sticker.scale}%`,
+              }
             : { width: `${(isHandle ? 23.16 : 18.95) * sticker.scale}%`, aspectRatio: '1 / 1' };
 
           return (
