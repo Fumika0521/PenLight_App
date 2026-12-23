@@ -44,7 +44,6 @@ interface MobileAppViewProps {
   onCommitSticker?: () => void;
   onDeleteSticker: (id: string) => void;
   onDuplicateSticker: (id: string) => void;
-  onBringForward: (id: string) => void;
   onSendBackward: (id: string) => void;
   onAddSticker: (sticker: Omit<StickerItem, 'id' | 'zIndex'>) => void;
   onUpdateConfig: (updates: Partial<PenlightConfig>) => void;
@@ -89,7 +88,6 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
   onCommitSticker,
   onDeleteSticker,
   onDuplicateSticker,
-  onBringForward,
   onSendBackward,
   onAddSticker,
   onUpdateConfig,
@@ -570,7 +568,6 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
             onCommitSticker={onCommitSticker}
             onDeleteSticker={onDeleteSticker}
             onDuplicateSticker={onDuplicateSticker}
-            onBringForward={onBringForward}
             onSendBackward={onSendBackward}
             isConcertMode={false}
             panelOpen={activePanel !== null}

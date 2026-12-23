@@ -222,7 +222,6 @@ export const DesktopAppView: React.FC<DesktopAppViewProps> = ({
           onCommitSticker={onCommitSticker}
           onDeleteSticker={onDeleteSticker}
           onDuplicateSticker={onDuplicateSticker}
-          onBringForward={onBringForward}
           onSendBackward={onSendBackward}
           onUndo={onUndo}
           onRedo={onRedo}

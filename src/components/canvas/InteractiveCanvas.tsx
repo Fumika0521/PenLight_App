@@ -31,7 +31,6 @@ interface InteractiveCanvasProps {
   onCommitSticker?: () => void;
   onDeleteSticker: (id: string) => void;
   onDuplicateSticker: (id: string) => void;
-  onBringForward: (id: string) => void;
   onSendBackward: (id: string) => void;
   onUndo?: () => void;
   onRedo?: () => void;
@@ -52,7 +51,6 @@ export const InteractiveCanvas: React.FC<InteractiveCanvasProps> = ({
   onCommitSticker,
   onDeleteSticker,
   onDuplicateSticker,
-  onBringForward,
   onSendBackward,
   onUndo,
   onRedo,

@@ -550,7 +550,6 @@ export const App: React.FC = () => {
         onCommitSticker={handleCommitSticker}
         onDeleteSticker={handleDeleteSticker}
         onDuplicateSticker={handleDuplicateSticker}
-        onBringForward={handleBringForward}
         onSendBackward={handleSendBackward}
         onAddSticker={handleAddSticker}
         onUpdateConfig={handleUpdateConfig}
@@ -718,7 +717,6 @@ export const App: React.FC = () => {
               onCommitSticker={handleCommitSticker}
               onDeleteSticker={handleDeleteSticker}
               onDuplicateSticker={handleDuplicateSticker}
-              onBringForward={handleBringForward}
               onSendBackward={handleSendBackward}
               onAddSticker={handleAddSticker}
               onUpdateConfig={handleUpdateConfig}
