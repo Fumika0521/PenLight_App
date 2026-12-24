@@ -106,7 +106,7 @@ export const GalleryModal: React.FC<GalleryModalProps> = ({
               </p>
               <p className="text-xs text-slate-600 mt-1">
                 {activeTab === 'complete'
-                  ? '完成！画面の「保存」ボタンから保存できます♡'
+                  ? '編集画面の「完成」ボタンから保存できます♡'
                   : '編集画面の「下書き保存」ボタンから保存できます♡'}
               </p>
             </div>

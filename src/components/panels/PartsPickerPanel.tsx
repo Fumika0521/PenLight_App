@@ -440,6 +440,24 @@ export const PartsPickerPanel: React.FC<PartsPickerPanelProps> = ({
       {/* Text Stickers Tab */}
       {selectedCategory === 'text' && (
         <div className="space-y-4 text-xs">
+
+          {/* Color picker — applies to all text (custom + alphabet + hiragana + katakana) */}
+          <div className="flex items-center gap-2">
+            <span className="font-bold text-slate-700 shrink-0">文字色</span>
+            <div className="flex gap-1.5">
+              {['#ff6584', '#38bdf8', '#c084fc', '#f59e0b', '#10b981', '#334155'].map((c) => (
+                <button
+                  key={c}
+                  onClick={() => setCustomTextColor(c)}
+                  className={`w-6 h-6 rounded-full border-2 transition ${
+                    customTextColor === c ? 'ring-2 ring-offset-1 ring-pink-400 scale-110' : 'border-slate-200'
+                  }`}
+                  style={{ backgroundColor: c }}
+                />
+              ))}
+            </div>
+          </div>
+
           {/* Custom Text Generator */}
           <div className="bg-pink-50/70 p-3 rounded-2xl border border-pink-100 space-y-2">
             <label className="font-bold text-slate-700 block">好きな文字を入力してね♡</label>
@@ -460,20 +478,6 @@ export const PartsPickerPanel: React.FC<PartsPickerPanelProps> = ({
                 <Plus className="w-3.5 h-3.5" />
                 追加
               </button>
-            </div>
-
-            {/* Color choices for text */}
-            <div className="flex gap-1.5 pt-1">
-              {['#ff6584', '#38bdf8', '#c084fc', '#f59e0b', '#10b981', '#334155'].map((c) => (
-                <button
-                  key={c}
-                  onClick={() => setCustomTextColor(c)}
-                  className={`w-5 h-5 rounded-full border transition ${
-                    customTextColor === c ? 'ring-2 ring-pink-400 scale-110' : 'border-slate-200'
-                  }`}
-                  style={{ backgroundColor: c }}
-                />
-              ))}
             </div>
 
             {/* Recently Used Texts */}
@@ -516,8 +520,9 @@ export const PartsPickerPanel: React.FC<PartsPickerPanelProps> = ({
                 {PRESET_LETTERS.map((char) => (
                   <button
                     key={char}
-                    onClick={() => handleAddTextSticker(char, '#ff6584')}
-                    className="h-8 rounded-xl bg-white border border-pink-100 hover:border-pink-400 font-extrabold text-pink-500 text-sm hover:scale-110 hover:shadow-xs transition active:scale-95 flex items-center justify-center shadow-2xs"
+                    onClick={() => handleAddTextSticker(char, customTextColor)}
+                    className="h-8 rounded-xl bg-white border border-pink-100 hover:border-pink-400 font-extrabold text-sm hover:scale-110 hover:shadow-xs transition active:scale-95 flex items-center justify-center shadow-2xs"
+                    style={{ color: customTextColor }}
                   >
                     {char}
                   </button>
@@ -540,8 +545,9 @@ export const PartsPickerPanel: React.FC<PartsPickerPanelProps> = ({
                 {PRESET_HIRAGANA.map((char) => (
                   <button
                     key={char}
-                    onClick={() => handleAddTextSticker(char, '#f472b6')}
-                    className="h-8 rounded-xl bg-white border border-pink-100 hover:border-pink-400 font-extrabold text-pink-500 text-sm hover:scale-110 hover:shadow-xs transition active:scale-95 flex items-center justify-center shadow-2xs"
+                    onClick={() => handleAddTextSticker(char, customTextColor)}
+                    className="h-8 rounded-xl bg-white border border-pink-100 hover:border-pink-400 font-extrabold text-sm hover:scale-110 hover:shadow-xs transition active:scale-95 flex items-center justify-center shadow-2xs"
+                    style={{ color: customTextColor }}
                   >
                     {char}
                   </button>
@@ -564,8 +570,9 @@ export const PartsPickerPanel: React.FC<PartsPickerPanelProps> = ({
                 {PRESET_KATAKANA.map((char) => (
                   <button
                     key={char}
-                    onClick={() => handleAddTextSticker(char, '#a78bfa')}
-                    className="h-8 rounded-xl bg-white border border-purple-100 hover:border-purple-400 font-extrabold text-purple-500 text-sm hover:scale-110 hover:shadow-xs transition active:scale-95 flex items-center justify-center shadow-2xs"
+                    onClick={() => handleAddTextSticker(char, customTextColor)}
+                    className="h-8 rounded-xl bg-white border border-pink-100 hover:border-pink-400 font-extrabold text-sm hover:scale-110 hover:shadow-xs transition active:scale-95 flex items-center justify-center shadow-2xs"
+                    style={{ color: customTextColor }}
                   >
                     {char}
                   </button>

@@ -5,12 +5,40 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <title>Light Deco ♡ - 推しペンライトデコアプリ</title>
-    <!-- Google Fonts for Kawaii Japanese and Cute English Titles -->
+    <style>
+      /* タップ遅延を除去 */
+      * { touch-action: manipulation; }
+    </style>
+    <!-- Self-hosted fonts (Caveat/Pacifico): ネットワーク不要で即時ロード -->
+    <style>
+      @font-face {
+        font-family: 'Caveat';
+        font-style: normal;
+        font-weight: 600;
+        font-display: block;
+        src: url('/assets/fonts/Caveat-SemiBold.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'Caveat';
+        font-style: normal;
+        font-weight: 700;
+        font-display: block;
+        src: url('/assets/fonts/Caveat-Bold.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'Pacifico';
+        font-style: normal;
+        font-weight: 400;
+        font-display: block;
+        src: url('/assets/fonts/Pacifico-Regular.woff2') format('woff2');
+      }
+    </style>
+    <!-- Japanese fonts (CDN): iOS はヒラギノ丸ゴシックを優先使用 -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Pacifico&family=Zen+Maru+Gothic:wght@400;500;700;900&family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap" rel="stylesheet">
-    <script type="module" crossorigin src="/assets/index-DdPNyTkf.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-B6Kgn7VV.css">
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700;900&family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap" rel="stylesheet">
+    <script type="module" crossorigin src="/assets/index-Gnee5Seo.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-1We96K_v.css">
   </head>
   <body class="bg-[#fcf8fa] text-slate-700 antialiased selection:bg-pink-200 selection:text-pink-800 overflow-x-hidden min-h-screen">
     <div id="root"></div>

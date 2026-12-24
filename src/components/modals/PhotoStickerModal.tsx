@@ -572,7 +572,7 @@ export const PhotoStickerModal: React.FC<Props> = ({ file, onClose, onAdd }) => 
                   onClick={() => setTool('restore')}
                   className={`flex-1 py-1.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-1 transition-all ${
                     tool === 'restore'
-                      ? 'border-blue-400 bg-blue-50 text-blue-600'
+                      ? 'border-pink-400 bg-pink-50 text-pink-600'
                       : 'border-slate-200 text-slate-600 bg-white'
                   }`}
                 >
