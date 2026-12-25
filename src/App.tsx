@@ -10,6 +10,8 @@ import { storageGet, storageSet, storageRemove } from './lib/storage';
 import { INSERT_DEFAULTS } from './lib/insertDefaults';
 import { APP_BG_CLASS } from './lib/uiConstants';
 import { isNative } from './lib/platform';
+import { initAdMob } from './lib/admob';
+import { preloadImages, HOME_IMAGES } from './lib/preloadImages';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { DesktopAppView } from './components/desktop/DesktopAppView';
 import { MobileAppView } from './components/mobile/MobileAppView';
@@ -242,11 +244,17 @@ export const App: React.FC = () => {
       }
     }
 
-    initNativeStorage()
-      .catch(console.error)
-      .finally(() => {
-        if (isNative) setTimeout(() => SplashScreen.hide({ fadeOutDuration: 300 }), 400);
-      });
+    // データとホーム画面の画像がそろってからスプラッシュを消す
+    Promise.all([
+      initNativeStorage().catch(console.error),
+      preloadImages(HOME_IMAGES),
+    ]).finally(() => {
+      setTimeout(async () => {
+        await SplashScreen.hide({ fadeOutDuration: 300 }).catch(console.error);
+        // 広告の初期化と追跡許可の確認は、ホーム画面が出た後に行う
+        setTimeout(initAdMob, 1000);
+      }, 400);
+    });
   }, []);
 
   useEffect(() => {
@@ -423,6 +431,11 @@ export const App: React.FC = () => {
   };
 
   const handleSaveCompleteDesign = () => {
+    storageRemove('lightdeco_draft_v1').catch(() => {});
+    // 内容が同じ完成デザインがあれば、重複して追加しない
+    const content = JSON.stringify([config, stickers]);
+    if (savedProjects.some(p => !p.isDraft && JSON.stringify([p.config, p.stickers]) === content)) return;
+
     const nextNum = savedProjects.length + 1;
     const newProject: SavedProject = {
       id: `project-${Date.now()}`,
@@ -435,7 +448,6 @@ export const App: React.FC = () => {
     const updated = [newProject, ...savedProjects];
     setSavedProjects(updated);
     storageSet('lightdeco_saved_projects_v3', JSON.stringify(updated)).catch(() => {});
-    storageRemove('lightdeco_draft_v1').catch(() => {});
   };
 
   const handleLoadProject = (project: SavedProject) => {

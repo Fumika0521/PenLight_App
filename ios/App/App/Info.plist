@@ -73,7 +73,7 @@
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>ステッカー作成のために写真へのアクセスが必要です</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>ステッカー作成のために写真へのアクセスが必要です</string>
+	<string>完成した画像を写真に保存するために使用します</string>
 	<key>NSCameraUsageDescription</key>
 	<string>ステッカー作成のために写真へのアクセスが必要です</string>
 </dict>

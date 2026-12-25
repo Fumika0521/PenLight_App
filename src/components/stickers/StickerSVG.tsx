@@ -269,13 +269,21 @@ export const STICKER_CATALOG: StickerDef[] = [
   },
 
   // ================= 3D RHINESTONES & CHARMS =================
-  // 4列グリッド配置: [濃いピンク, 青, 濃いオレンジ, 水色 / 薄いピンク, 紫, 薄いオレンジ, 緑 / 白, 黒]
+  // ハートと同じ色順: [ピンク, 赤, 青, 水色 / 紫, 黄, 緑, 白 / オレンジ, 黒, 青みの白]
   {
     key: 'rhinestone-pink-3d',
     name: 'ストーン（ピンク）',
     category: 'rhinestone',
     is3d: true,
     imagePath: '/assets/stickers/rhinestone_pink.png',
+    defaultScale: 0.34,
+  },
+  {
+    key: 'stone-red',
+    name: 'ストーン（薄ピンク）',
+    category: 'rhinestone',
+    is3d: true,
+    imagePath: '/assets/stickers/stone_red.png',
     defaultScale: 0.34,
   },
   {
@@ -295,14 +303,6 @@ export const STICKER_CATALOG: StickerDef[] = [
     defaultScale: 0.34,
   },
   {
-    key: 'stone-red',
-    name: 'ストーン（薄ピンク）',
-    category: 'rhinestone',
-    is3d: true,
-    imagePath: '/assets/stickers/stone_red.png',
-    defaultScale: 0.34,
-  },
-  {
     key: 'stone-purple',
     name: 'ストーン（紫）',
     category: 'rhinestone',
@@ -311,11 +311,11 @@ export const STICKER_CATALOG: StickerDef[] = [
     defaultScale: 0.34,
   },
   {
-    key: 'rhinestone-peach-3d',
-    name: 'ストーン（ピーチ）',
+    key: 'rhinestone-yellow',
+    name: 'ストーン（黄）',
     category: 'rhinestone',
     is3d: true,
-    imagePath: '/assets/stickers/rhinestone_peach.png',
+    imagePath: '/assets/stickers/rhinestone_yellow.png',
     defaultScale: 0.34,
   },
   {
@@ -335,6 +335,14 @@ export const STICKER_CATALOG: StickerDef[] = [
     defaultScale: 0.34,
   },
   {
+    key: 'rhinestone-peach-3d',
+    name: 'ストーン（ピーチ）',
+    category: 'rhinestone',
+    is3d: true,
+    imagePath: '/assets/stickers/rhinestone_peach.png',
+    defaultScale: 0.34,
+  },
+  {
     key: 'stone-black',
     name: 'ストーン（黒）',
     category: 'rhinestone',
@@ -348,14 +356,6 @@ export const STICKER_CATALOG: StickerDef[] = [
     category: 'rhinestone',
     is3d: true,
     imagePath: '/assets/stickers/rhinestone_white.png',
-    defaultScale: 0.34,
-  },
-  {
-    key: 'rhinestone-yellow',
-    name: 'ストーン（黄）',
-    category: 'rhinestone',
-    is3d: true,
-    imagePath: '/assets/stickers/rhinestone_yellow.png',
     defaultScale: 0.34,
   },
   {

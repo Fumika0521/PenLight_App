@@ -5,6 +5,22 @@ import { StickerSVG } from '../stickers/StickerSVG';
 import { Download, Share2, Sparkles, X, Check } from 'lucide-react';
 import { myPartFilterStyle } from './PhotoPartCreatorModal';
 import confetti from 'canvas-confetti';
+import { toPng } from 'html-to-image';
+import { isNative } from '../../lib/platform';
+import { saveImageToPhotos, openShareSheet } from '../../lib/photoSaver';
+
+// 画像に埋め込むフォントは同梱の Caveat だけにする。
+// 自動埋め込みだと日本語 Web フォントを全部取り込み、WebView がメモリ不足で固まる
+async function caveatFontCSS(): Promise<string> {
+  const blob = await (await fetch('/assets/fonts/Caveat-Bold.woff2')).blob();
+  const dataUrl = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+  return `@font-face { font-family: 'Caveat'; font-weight: 700; src: url(${dataUrl}) format('woff2'); }`;
+}
 
 interface CompleteModalProps {
   isOpen: boolean;
@@ -28,13 +44,55 @@ export const CompleteModal: React.FC<CompleteModalProps> = ({
   inline = false,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [isSaved, setIsSaved] = useState(false);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout>>();
+  const [toast, setToast] = useState<{ text: string; ok: boolean } | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
 
-  const handleSave = () => {
-    onExportImage();
-    onSaveToGallery?.();
-    setIsSaved(true);
-    setTimeout(() => setIsSaved(false), 2500);
+  const showToast = (text: string, ok: boolean) => {
+    clearTimeout(toastTimer.current);
+    setToast({ text, ok });
+    toastTimer.current = setTimeout(() => setToast(null), 2500);
+  };
+
+  // 完成カードを PNG にする。WebKit は1回目の描画で画像が欠けることがあるため、複数回描画する
+  const renderCard = async () => {
+    const options = {
+      fontEmbedCSS: await caveatFontCSS(),
+      pixelRatio: 4,
+      backgroundColor: '#FFF7FA',
+      style: { borderRadius: '0', boxShadow: 'none' },
+      // 画面表示用の白い枠は画像に含めない
+      filter: (node: HTMLElement) => node.dataset?.noExport === undefined,
+    };
+    await toPng(cardRef.current!, options);
+    await toPng(cardRef.current!, options);
+    return toPng(cardRef.current!, options);
+  };
+
+  const handleSave = async () => {
+    if (isSaving) return;
+    setIsSaving(true);
+    try {
+      if (isNative) {
+        await saveImageToPhotos(await renderCard());
+        showToast('写真に保存しました！', true);
+      } else {
+        onExportImage();
+        showToast('保存しました！', true);
+      }
+      await onSaveToGallery?.();
+    } catch (err) {
+      console.error('Failed to save image:', err);
+      showToast(
+        String((err as Error)?.message).includes('denied')
+          ? '設定アプリで写真への追加を許可してね'
+          : '保存できませんでした。もう一度お試しください',
+        false,
+      );
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   useEffect(() => {
@@ -62,13 +120,22 @@ export const CompleteModal: React.FC<CompleteModalProps> = ({
   if (!isOpen) return null;
 
   const handleShare = async () => {
+    const text = 'Light Decoで世界にひとつだけのオリジナルペンライトを作ったよ！♡';
+    if (isNative) {
+      if (isSaving) return;
+      setIsSaving(true);
+      try {
+        await openShareSheet(await renderCard(), text);
+      } catch (err) {
+        console.error('Failed to open share sheet:', err);
+        showToast('共有メニューを開けませんでした', false);
+      } finally {
+        setIsSaving(false);
+      }
+      return;
+    }
     try {
-      // navigator.share はCapacitor WKWebView でネイティブ共有シートを呼び出す
-      // URLは capacitor:// スキームのため除外し、text のみ渡す
-      await navigator.share({
-        title: 'Light Deco ♡',
-        text: 'Light Decoで世界にひとつだけのオリジナルペンライトを作ったよ！♡',
-      });
+      await navigator.share({ title: 'Light Deco ♡', text });
     } catch {
       // キャンセル or 非対応
     }
@@ -106,7 +173,8 @@ export const CompleteModal: React.FC<CompleteModalProps> = ({
             完成！♡
           </h2>
 
-          <div className="relative w-[240px] h-[320px] rounded-3xl bg-gradient-to-b from-pink-100/40 via-purple-100/30 to-blue-100/40 p-3 shadow-inner border border-white flex items-center justify-center overflow-hidden">
+          <div ref={cardRef} className="relative w-[240px] h-[320px] rounded-3xl bg-gradient-to-b from-pink-100/40 via-purple-100/30 to-blue-100/40 p-3 shadow-inner flex items-center justify-center overflow-hidden">
+            <div data-no-export className="absolute inset-0 rounded-3xl border border-white pointer-events-none" />
             {/* Sparkle background elements */}
             <div className="absolute inset-0 pointer-events-none">
               {/* top center */}
@@ -191,19 +259,22 @@ export const CompleteModal: React.FC<CompleteModalProps> = ({
         </div>
 
         {/* Action Buttons */}
-        <div className="p-4 pt-1 space-y-2">
-          {/* Save toast */}
-          {isSaved && (
-            <div className="flex items-center justify-center gap-1.5 py-1 text-xs font-bold text-pink-500 animate-fade-in">
-              <Check className="w-3.5 h-3.5" />
-              保存しました！
-            </div>
-          )}
+        <div className="p-4 pt-0 space-y-2">
+          {/* 保存メッセージ用の固定スペース — 常に確保して、重なりやボタンのずれを防ぐ */}
+          <div className="h-8 flex items-center justify-center" role="status">
+            {toast && (
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-pink-200 shadow-xs text-xs font-bold text-pink-500 animate-fade-in">
+                {toast.ok && <Check className="w-3.5 h-3.5" />}
+                {toast.text}
+              </div>
+            )}
+          </div>
 
           {/* Save + Share row */}
           <div className="flex gap-2">
             <button
               onClick={handleSave}
+              disabled={isSaving}
               className="flex-1 py-3 bg-gradient-to-r from-pink-400 via-rose-400 to-pink-500 hover:from-pink-500 hover:to-rose-600 text-white font-black text-sm rounded-full shadow-cute hover:shadow-cute-lg transition-all active:scale-98 flex items-center justify-center gap-1.5 shimmer-btn"
             >
               <Download className="w-4 h-4 stroke-[2.5]" />
@@ -211,6 +282,7 @@ export const CompleteModal: React.FC<CompleteModalProps> = ({
             </button>
             <button
               onClick={handleShare}
+              disabled={isSaving}
               className="flex-1 py-3 bg-white hover:bg-pink-50 text-pink-600 font-bold text-sm rounded-full border border-pink-200 shadow-xs transition-all active:scale-98 flex items-center justify-center gap-1.5"
             >
               <Share2 className="w-4 h-4" />

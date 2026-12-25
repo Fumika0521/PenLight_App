@@ -527,7 +527,7 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
         {/* Right: Complete */}
         <div className="flex items-center gap-2">
           <button
-            onClick={() => setIsCompleteOpen(true)}
+            onClick={() => { onSaveCompleteDesign?.(); setIsCompleteOpen(true); }}
             className="px-7 py-3 bg-gradient-to-r from-pink-400 via-rose-400 to-pink-500 hover:from-pink-500 hover:to-rose-600 text-white font-extrabold text-base rounded-full shadow-xs active:scale-95 transition-colors"
           >
             完成
@@ -741,7 +741,6 @@ export const MobileAppView: React.FC<MobileAppViewProps> = ({
         stickers={stickers}
         onExportImage={onExportImage}
         onSaveToGallery={async () => {
-          onSaveCompleteDesign?.();
           await showInterstitialAd();
         }}
         onGoToGallery={() => {

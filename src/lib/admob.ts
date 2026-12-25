@@ -25,8 +25,11 @@ const COOLDOWN_MS = 3 * 60 * 1000; // 3分クールダウン
 let lastAdShownAt = 0;
 
 // ── Initialize ───────────────────────────────────────────────
+let initStarted = false;
+
 export async function initAdMob(): Promise<void> {
-  if (!isNative) return;
+  if (!isNative || initStarted) return;
+  initStarted = true;
   try {
     await AdMob.initialize({
       tagForChildDirectedTreatment: false,
